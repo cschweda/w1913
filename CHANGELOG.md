@@ -17,6 +17,8 @@ Design history (Drafts 2–5.5) is kept in DESIGN.md §9.
 
 ## [Unreleased]
 
+## [0.17.3] - 2026-11-30
+
 ### Changed
 
 - **The lookup package is published to npm as `w1913`** (`npm install w1913`; it was to be
