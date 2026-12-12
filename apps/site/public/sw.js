@@ -14,7 +14,9 @@
 // change the names below: old caches are removed when the worker activates.
 const DATA = "w1913-data-v1";
 const ASSETS = "w1913-assets-v1";
-const KEEP = [DATA, ASSETS];
+// Recordings heard while the copy was on (app/composables/useVoice.ts saves them; this worker only keeps the cache).
+const AUDIO = "w1913-audio-v1";
+const KEEP = [DATA, ASSETS, AUDIO];
 const SHELL = "/w/shell";
 
 self.addEventListener("install", () => self.skipWaiting());

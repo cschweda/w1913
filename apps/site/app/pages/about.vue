@@ -79,7 +79,9 @@ useHead({ script: [ldScript(webPageLd({ type: "AboutPage", url: `${config.site.u
       You can keep the dictionary on this device and look words up with no connection: on a plane, or in a cabin. It
       saves about 25 MB in this browser (every definition and phrase, and the period check's word list). Offline, a
       word's page shows its senses and phrases; quotations, etymologies, synonyms, rhymes and search still need a
-      connection. Nothing is saved until you ask, and you can remove it again here.
+      connection. While the copy is on, each recorded pronunciation you play is kept too, so a word you have heard can be
+      heard again offline; a word you have not heard is read by your device's voice. Nothing is saved until you ask, and
+      you can remove it again here.
     </p>
     <ClientOnly><OfflineControl /></ClientOnly>
     <h2 id="recordings">Recorded pronunciations</h2>

@@ -21,6 +21,12 @@ First, once: `cd tools/audio && pnpm install`. It needs `ffmpeg` on the path. Th
 
 Changing the phone mapping or the cutting means raising `AUDIO_VERSION` in `apps/site/shared/audio.ts`, which renames every clip; then run the full set again, publish, and release the site.
 
+## Things learned the hard way
+
+- **ffmpeg now and then never returns.** About one run in two thousand hangs, at no load, with nothing wrong in the clip: measured on 12 December 2026 with the same 0.8 s of sound encoded 7,500 times, it hung on the external disk, on the internal disk, and with the loudness filter left out. The first full run sat idle for 54 minutes on one. So each encode gets 60 seconds and one more try, and a clip is written under a temporary name and renamed only when whole. The cause was not found.
+- **Two runs at once are no faster than one** when the machine is busy with other work; `--reverse` lets a second run start from the end of the list when it is not.
+- **`ls | head -1` stops a script** that has `set -o pipefail` once a folder is large: `publish.sh` uses `sed -n 1p`.
+
 ## Publishing
 
 The clips are served as plain files from `audio.w1913.com`, a static site on the same server as w1913.com (`/home/forge/audio.w1913.com/public/`). `publish.sh` copies only what is new by rsync over SSH as `forge`, deletes nothing, and checks that each voice can be fetched. The server sends `Access-Control-Allow-Origin: https://w1913.com` and a one-year immutable cache; that is set in the site's nginx file through Forge.

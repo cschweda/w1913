@@ -54,7 +54,7 @@
 
 ## Left open
 
-- **S3**, above: the GitHub settings.
+- **S3**, above. Applied on 12 December: a branch ruleset for `main` (no force-push, no deletion), a tag ruleset for `v*` (a release tag cannot be moved or deleted), the `production` environment limited to `v*` tags, Dependabot alerts and security updates, and private vulnerability reporting. **Still open:** a token that can push can still create a *new* tag, which deploys; a required reviewer on `production` would close that, and was left off because every release would then wait for a click.
 - **Many clients at once.** R1's limit is per client. A flood from many addresses is for nginx (`limit_req`, in `docs/nginx-site.conf`, proposed and not applied) or a CDN in front.
 - **`style-src 'unsafe-inline'`** stays: the pages set a few CSS variables in `style` attributes. An injected style can restyle a page but cannot run code or load anything from elsewhere.
 - **HSTS** is new in this version (two years, this hostname only). It is correct for a site that is HTTPS only, and it cannot be taken back quickly: browsers that have seen it will refuse plain HTTP for two years. It is sent only when the request is for `w1913.com` (`server/middleware/2.hsts.ts`), so a production build tried over HTTPS on a developer's own machine cannot make that browser refuse plain HTTP for `localhost`.

@@ -158,7 +158,7 @@ useHead({
         <div aria-hidden="true" class="bar" />
         <div class="tools">
           <!-- One recording for the page: play it. Several (record, the noun and the verb): each entry has its own button below. None: the device's voice. -->
-          <SayIt v-if="clips.length <= 1" :word="page.headword" :clip="clips[0] ?? null" />
+          <SayIt v-if="clips.length <= 1" :word="page.headword" :clip="clips[0] ?? null" :slug="page.slug" />
           <VoicePicker v-else />
           <SaveButton :slug="page.slug" :headword="page.headword" />
           <AddToList :slug="page.slug" :headword="page.headword" />
@@ -185,10 +185,10 @@ useHead({
               <template v-for="(s, i) in prosody[e.id]!.syllables" :key="i"><span v-if="i" class="dot">·</span><span :class="['syl', `s${s.stress}`]">{{ s.text }}</span></template>
             </span>
             <span class="pros-text">{{ prosody[e.id]!.summary }}</span>
-            <span v-if="e.sounds" class="pros-text sounds"><HearIt v-if="e.clip && clips.length > 1" :clip="e.clip" :word="e.headword" /> sounds like <b class="sl">{{ e.sounds }}</b> <span class="src">(modern American, <a href="/about#sounds" class="x">CMU</a>)</span></span>
+            <span v-if="e.sounds" class="pros-text sounds"><HearIt v-if="e.clip && clips.length > 1" :clip="e.clip" :word="e.headword" :slug="page.slug" /> sounds like <b class="sl">{{ e.sounds }}</b> <span class="src">(modern American, <a href="/about#sounds" class="x">CMU</a>)</span></span>
           </p>
           <p v-else-if="e.sounds" class="pros">
-            <span class="pros-text sounds"><HearIt v-if="e.clip && clips.length > 1" :clip="e.clip" :word="e.headword" /> sounds like <b class="sl">{{ e.sounds }}</b> <span class="src">(modern American, <a href="/about#sounds" class="x">CMU</a>)</span></span>
+            <span class="pros-text sounds"><HearIt v-if="e.clip && clips.length > 1" :clip="e.clip" :word="e.headword" :slug="page.slug" /> sounds like <b class="sl">{{ e.sounds }}</b> <span class="src">(modern American, <a href="/about#sounds" class="x">CMU</a>)</span></span>
           </p>
           <!-- Rendered at import from the edition (shared/render.ts); all text escaped there. -->
           <div v-html="e.meta_html" />

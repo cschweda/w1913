@@ -17,6 +17,29 @@ Design history (Drafts 2–5.5) is kept in DESIGN.md §9.
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-12
+
+### Added
+
+- **Recordings you have played are kept offline.** While the offline copy is on, each recorded
+  pronunciation that is played is saved on the device with a note of its word, so the offline
+  page of a word you have heard has a working Say it. A word not heard is read by the device's
+  voice. All the clips together (about 190 MB a voice) are too large to save unasked. Removing
+  the offline copy removes the kept recordings.
+
+### Changed
+
+- The content policy allows the site to fetch from `audio.w1913.com` (to keep a clip) and to
+  play a kept clip (`media-src blob:`).
+
+### Security
+
+- GitHub settings from the 12 December audit (S3), applied the same day: rulesets stop
+  force-pushes to and deletion of `main`, and stop release tags (`v*`) being moved or deleted;
+  the `production` environment deploys only from `v*` tags; Dependabot alerts and security
+  updates and private vulnerability reporting are on. A required reviewer on `production` was
+  left off: it would make every release wait for a click.
+
 ## [0.19.0] - 2026-12-12
 
 Recorded pronunciations.
@@ -763,7 +786,8 @@ First public release: w1913.com.
   p. ...]"), variants separated by spaces are split, a form ends at ". " when there is no part of
   speech, and a long header form no longer replaces the headword. Parser version 0.1.1.
 
-[Unreleased]: https://github.com/cschweda/w1913/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/cschweda/w1913/compare/v0.19.1...HEAD
+[0.19.1]: https://github.com/cschweda/w1913/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/cschweda/w1913/compare/v0.18.2...v0.19.0
 [0.18.2]: https://github.com/cschweda/w1913/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/cschweda/w1913/compare/v0.18.0...v0.18.1

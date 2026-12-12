@@ -2,7 +2,7 @@
 
 [![Live: w1913.com](https://img.shields.io/badge/live-w1913.com-c8102e.svg)](https://w1913.com)
 [![Laravel Forge Site Deployment Status](https://img.shields.io/endpoint?url=https%3A%2F%2Fforge.laravel.com%2Fsite-badges%2Faa2dc7ad-8200-4519-8da9-62f2daace363&style=plastic)](https://forge.laravel.com/chris-schweda/graceful-monet/3524816)
-[![Version 0.19.0](https://img.shields.io/badge/version-0.19.0-111111.svg)](CHANGELOG.md)
+[![Version 0.19.1](https://img.shields.io/badge/version-0.19.1-111111.svg)](CHANGELOG.md)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-111111.svg)](LICENSE)
 [![Data: CC0 1.0](https://img.shields.io/badge/data-CC0%201.0-111111.svg)](LICENSE-DATA)
 [![Node 24](https://img.shields.io/badge/node-24-111111.svg)](.nvmrc)
@@ -81,7 +81,7 @@ Every red/blue team audit of W1913, newest first. The newest is in full; earlier
 | S1 | Medium | The day's own dependency update had installed 139 package versions less than a week old, the window in which poisoned releases are caught | pnpm refuses any version younger than seven days (`minimumReleaseAge`); the update was redone under that rule; `pnpm audit` is clean | Fixed |
 | S2 | Medium | GitHub actions were named by tag in the workflow that deploys; a tag can be moved to other code | Every action is pinned to a commit; Dependabot proposes updates monthly | Fixed |
 | C1 | Medium | The content-security policy allowed any inline script, so it would not have stopped an injected one | Scripts from this origin only, plus the SHA-256 of each inline script Nuxt puts in that page. In Chrome, an injected script and an injected `onerror` handler were both blocked | Fixed |
-| S3 | Medium | No ruleset protects release tags or `main`: any account or token that can push can push a tag, which deploys. Dependabot security updates are off | GitHub settings: tag and branch rulesets, a reviewer on the `production` environment, Dependabot security updates, private vulnerability reporting | Maintainer |
+| S3 | Medium | No ruleset protects release tags or `main`: any account or token that can push can push a tag, which deploys. Dependabot security updates are off | **Partly fixed, 12 Dec:** rulesets stop `main` being force-pushed or deleted and release tags being moved or deleted; `production` deploys only from `v*` tags; Dependabot security updates and private vulnerability reporting are on. Still open: a token that can push can still create a new tag; a required reviewer on `production` would close that, at the cost of a click on every release | Partly fixed |
 | R2 | Low | A malformed address (`/%E0%A4%A`) answered 500 (nothing leaked) | Answered 400 before any work is done | Fixed |
 | R3 | Low | `HEAD` requests to `/healthz` and every other server route answered 404, so a monitor asking with `HEAD` saw a healthy site as broken | `HEAD` is answered like `GET`, without the body | Fixed |
 | S4 | Low | Share images add a native binary (`@resvg/resvg-js`) to the server | It is given only SVG the site builds, with the text escaped; no system fonts; rate-limited; falls back to the general image | Accepted |

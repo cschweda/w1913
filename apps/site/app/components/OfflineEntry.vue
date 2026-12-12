@@ -23,6 +23,8 @@ onMounted(load);
 watch(() => props.word, load);
 useHead({ title: () => result.value?.headword ?? "Offline" });
 const text = (s: string) => s.replace(/--/g, "—");
+/** The recording of this word, if it was heard while the offline copy was on (useVoice.ts keeps those). */
+const clip = computed(() => (result.value ? heardClip(result.value.slug) : null));
 </script>
 
 <template>
@@ -33,6 +35,7 @@ const text = (s: string) => s.replace(/--/g, "—");
       <h1 class="hw">{{ result.headword }}</h1>
       <p v-if="result.via" class="from"><i>{{ result.via }}</i> is a form of <b>{{ result.headword }}</b>.</p>
       <div aria-hidden="true" class="bar" />
+      <SayIt :key="result.slug" :word="result.headword" :clip="clip" />
       <section v-for="(e, i) in result.entries" :key="i" class="sec">
         <h2 class="hh">{{ result.headword }} <abbr v-if="e.pos">{{ e.pos }}</abbr></h2>
         <ol class="s">

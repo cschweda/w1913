@@ -4,7 +4,7 @@
 // American. Otherwise, or if the recording cannot be fetched (offline), the
 // visitor's own device reads the spelling (Web Speech API), which is a guess,
 // and the caption says so. Hidden where there is neither.
-const props = defineProps<{ word: string; clip?: string | null }>();
+const props = defineProps<{ word: string; clip?: string | null; slug?: string }>();
 const { playing, play, stop } = useVoice();
 /** The device's voice is in use for this word: no recording, or it could not be played. */
 const guessing = ref(!props.clip);
@@ -42,7 +42,7 @@ const active = computed(() => speaking.value || (!!props.clip && playing.value =
 async function say() {
   if (props.clip && playing.value === props.clip) return stop();
   if (props.clip && !speaking.value) {
-    if (await play(props.clip)) { guessing.value = false; return; }
+    if (await play(props.clip, props.slug)) { guessing.value = false; return; }
     guessing.value = true;
     if (!supported.value) return;
   }
