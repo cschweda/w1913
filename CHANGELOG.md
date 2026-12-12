@@ -17,6 +17,32 @@ Design history (Drafts 2–5.5) is kept in DESIGN.md §9.
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-12
+
+Edition 0.8: quotations in notes and synonym essays.
+
+### Added
+
+- **Quotations inside notes and synonym essays are set as quotations**, with the author
+  linked, as those in senses already were: 1,132 more (778 in notes, 354 in essays), 43,968
+  in all. They are on the author pages and in quotation search too (Shakespeare 6,449,
+  Milton 3,234, the Bible 3,209; 2,331 authors).
+
+### Changed
+
+- The site reads **edition 0.8**. Its static data files are now at `/data/0.8/` (the format
+  is unchanged). `npx w1913` finds the edition from the site and needs nothing; a program
+  that wrote `/data/0.7/` into its own code must change it. A saved offline copy fetches the
+  dictionary again (about 25 MB) on its next visit with a connection.
+
+### Data
+
+- **Edition 0.8** adds the `notequotes` layer: `noteQuotes`, each with the text it is in
+  (an entry note, a sense's note, or a synonym essay) and the same offsets and author fields
+  as `quotes`. `quotes` itself is unchanged. Parser 0.7.0. Against the tagged edition:
+  **97.8% precision, 92.6% recall** for a quotation with its author (0.7 was 97.9% and 90.4%).
+- `eval:quotes` scores notes and essays for an edition that has the layer.
+
 ## [0.19.1] - 2026-12-12
 
 ### Added
@@ -786,7 +812,8 @@ First public release: w1913.com.
   p. ...]"), variants separated by spaces are split, a form ends at ". " when there is no part of
   speech, and a long header form no longer replaces the headword. Parser version 0.1.1.
 
-[Unreleased]: https://github.com/cschweda/w1913/compare/v0.19.1...HEAD
+[Unreleased]: https://github.com/cschweda/w1913/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/cschweda/w1913/compare/v0.19.1...v0.20.0
 [0.19.1]: https://github.com/cschweda/w1913/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/cschweda/w1913/compare/v0.18.2...v0.19.0
 [0.18.2]: https://github.com/cschweda/w1913/compare/v0.18.1...v0.18.2

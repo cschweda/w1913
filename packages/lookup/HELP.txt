@@ -11,7 +11,7 @@ Examples:
   npx w1913 bill of fare                a phrase defined inside an entry (under Bill)
   npx w1913 --suggest saun              Saunter, Saunterer, …
   npx w1913 --json goeth                the whole result as JSON, for scripts
-  npx w1913 --build w1913-lookup-0.7.json.gz subtle
+  npx w1913 --build w1913-lookup-0.8.json.gz subtle
                                         offline, from a downloaded lookup build
 
 Options:

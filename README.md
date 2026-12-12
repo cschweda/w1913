@@ -2,7 +2,7 @@
 
 [![Live: w1913.com](https://img.shields.io/badge/live-w1913.com-c8102e.svg)](https://w1913.com)
 [![Laravel Forge Site Deployment Status](https://img.shields.io/endpoint?url=https%3A%2F%2Fforge.laravel.com%2Fsite-badges%2Faa2dc7ad-8200-4519-8da9-62f2daace363&style=plastic)](https://forge.laravel.com/chris-schweda/graceful-monet/3524816)
-[![Version 0.19.1](https://img.shields.io/badge/version-0.19.1-111111.svg)](CHANGELOG.md)
+[![Version 0.20.0](https://img.shields.io/badge/version-0.20.0-111111.svg)](CHANGELOG.md)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-111111.svg)](LICENSE)
 [![Data: CC0 1.0](https://img.shields.io/badge/data-CC0%201.0-111111.svg)](LICENSE-DATA)
 [![Node 24](https://img.shields.io/badge/node-24-111111.svg)](.nvmrc)
@@ -32,7 +32,7 @@ The 1913 Webster's is loved for its discursive definitions, its literary quotati
 - **Letters and patterns**: [`s?bl*`](https://w1913.com/search?pattern=s%3Fbl*) finds *sable … sublime*; [letters alone](https://w1913.com/search?pattern=listen) find anagrams (*listen*: *enlist, silent, tinsel*).
 - **Offline** ([/about#offline](https://w1913.com/about#offline)): "Keep W1913 on this device" saves the whole dictionary (about 8 MB) so entries, suggestions and the period check work with no connection. Opt-in, and removable.
 - **"What's the word for…?"** ([/search](https://w1913.com/search?q=walk+idly)): search inside every definition, stemmed and ranked, a sense that holds all your words first, widened with the dictionary's own synonyms when little is found. *walk idly* finds **saunter**, **stroll**, **stroam**; *dread of water* finds **hydrophobia**. It matches the dictionary's own words, and says so.
-- **"How did the masters use it?"**: the dictionary's 42,836 quotations shown as quotations, each author linked. [/author](https://w1913.com/author) lists the writers it quotes (Shakespeare 6,272 times, Milton 3,152, the Bible 3,092), each with their quotations in dictionary order and a card deck; [search the quotations](https://w1913.com/search?q=sleep&in=quotes) by word and by author. Measured at 97.7% precision against the older tagged edition before shipping.
+- **"How did the masters use it?"**: the dictionary's 43,968 quotations shown as quotations (in senses, notes and the synonym essays), each author linked. [/author](https://w1913.com/author) lists the writers it quotes (Shakespeare 6,449 times, Milton 3,234, the Bible 3,209), each with their quotations in dictionary order and a card deck; [search the quotations](https://w1913.com/search?q=sleep&in=quotes) by word and by author. Measured at 97.7% precision against the older tagged edition before shipping.
 - **"I need a word with this rhythm"**: filter search results, or a word's synonyms, by syllables and stress: [synonyms of *lofty*, two syllables, stress on the first](https://w1913.com/search?like=lofty&syl=2&stress=1) gives **haughty** and **stately**.
 - **Period check** ([/check](https://w1913.com/check)): paste a passage to see which words the 1913 dictionary does not contain (*smartphone*, *taxi*, *airplane*), and which were already obsolete or archaic then (*eftsoons*). It runs in your browser; the text is never sent anywhere.
 - **Inflected forms**: [w1913.com/walked](https://w1913.com/walked) opens *walk*, *goeth* opens *go*, *went* and *oxen* come from the forms the dictionary lists.

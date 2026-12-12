@@ -15,7 +15,7 @@ import Database from "better-sqlite3";
 import config from "../../../w1913.config.ts";
 import { foldForCompare } from "../shared/fold.ts";
 import { posAnchor, posTitle } from "../shared/pos.ts";
-import { bodyHtml, essayHtml, metaHtml, phraseAnchor, prose, useLabeler, type CollocMark, type Locate, type QuoteMark, type RenderableEntry } from "../shared/render.ts";
+import { bodyHtml, essayHtml, metaHtml, phraseAnchor, prose, useLabeler, type CollocMark, type Locate, type NoteQuoteMark, type QuoteMark, type RenderableEntry } from "../shared/render.ts";
 import { makeLabeler, type Label } from "../shared/labels.ts";
 import { definitionFrequency, unusualSpans } from "../shared/unusual.ts";
 import { cardSenses, isCardOk } from "../shared/cards.ts";
@@ -38,8 +38,8 @@ if (!existsSync(manifestFile)) {
   process.exit(1);
 }
 const manifest = JSON.parse(readFileSync(manifestFile, "utf8"));
-if (manifest.version !== pin.version || !["senses", "syn", "labels", "prosody", "forms", "quotes", "collocations"].every((l) => manifest.layers.includes(l)) || !manifest.vocabulary || !manifest.authors) {
-  console.error(`Edition ${manifest.version} with layers ${manifest.layers} does not match the pin ${pin.version} (needs senses, syn, labels, prosody, forms, quotes, collocations, a vocabulary and an author table).`);
+if (manifest.version !== pin.version || !["senses", "syn", "labels", "prosody", "forms", "quotes", "collocations", "notequotes"].every((l) => manifest.layers.includes(l)) || !manifest.vocabulary || !manifest.authors) {
+  console.error(`Edition ${manifest.version} with layers ${manifest.layers} does not match the pin ${pin.version} (needs senses, syn, labels, prosody, forms, quotes, collocations, notequotes, a vocabulary and an author table).`);
   process.exit(1);
 }
 const dbPath = path.resolve(process.env.W1913_DB_PATH ?? path.join(repo, config.paths.devDatabase));
@@ -60,6 +60,7 @@ const authorTable = JSON.parse(readFileSync(path.join(dir, manifest.authors.file
 type Entry = RenderableEntry & {
   quotes: QuoteMark[];
   collocations: CollocMark[];
+  noteQuotes: NoteQuoteMark[];
   forms: string[]; prosody: { syllables: number; stress: string } | null;
   labels: { entry: string[]; senses: string[][] };
   id: string; ord: number; headword: string; variants: string[]; marked: string | null; pos: string | null; text: string;
@@ -363,6 +364,17 @@ db.transaction(() => {
       st.quotes++;
       st.words.add(slug);
     }
+    // Quotations in notes and synonym essays (data 0.8): on the author's page and in the search like the rest.
+    for (const q of e.noteQuotes) {
+      const s = q.sense === null ? null : e.senses[q.sense]!;
+      const src = q.essay !== null ? e.synonyms!.essays[q.essay]!.text : s ? s.notes[q.note!]!.text : e.notes[q.note!]!.text;
+      const text = src.slice(q.start, q.end).replace(/\s+/g, " ").replace(/^["“]|["”]$/g, "").trim();
+      insQuote.run(slug, e.ord, q.essay !== null ? `${anchorOf.get(e.id)!}-syn` : anchorOf.get(e.id)!, s?.n ?? null, text, q.author, q.authorKey, q.ref, q.kind);
+      let st = authorStats.get(q.authorKey);
+      if (!st) authorStats.set(q.authorKey, (st = { name: q.authorName, quotes: 0, words: new Set() }));
+      st.quotes++;
+      st.words.add(slug);
+    }
   }
   db.exec("INSERT INTO fts_quotes(fts_quotes) VALUES ('rebuild')");
   const insAuthor = db.prepare("INSERT INTO authors VALUES (?,?,?,?,?,?,?)");
@@ -415,7 +427,7 @@ db.transaction(() => {
     for (const x of s.essays) {
       essayId++;
       const title = x.compares.length ? x.compares.map((c) => c.text).join(", ") : head.headword;
-      insEssay.run(essayId, from, head.headword, anchorOf.get(e.id)!, e.ord, title, (x.compares[0]?.text ?? head.headword).toLowerCase(), essayHtml({ ...x, xrefs: [] }, locate, "h3"));
+      insEssay.run(essayId, from, head.headword, anchorOf.get(e.id)!, e.ord, title, (x.compares[0]?.text ?? head.headword).toLowerCase(), essayHtml({ ...x, xrefs: [] }, locate, "h3", e.noteQuotes.filter((q) => q.essay === s.essays.indexOf(x))));
       const on = new Set([from, ...x.compares.map((c) => (c.id && byId.get(c.id) ? slugOf(byId.get(c.id)!) : null)).filter((v): v is string => !!v)]);
       for (const slug of on) insEssayPage.run(essayId, slug);
     }

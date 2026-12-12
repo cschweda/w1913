@@ -41,6 +41,8 @@ export interface RenderableEntry {
   quotes?: QuoteMark[];
   /** Phrases defined inside the entry (data 0.7); without them they stay in the sense text. */
   collocations?: CollocMark[];
+  /** Quotations found in notes and synonym essays (data 0.8); without them those stay plain text. */
+  noteQuotes?: NoteQuoteMark[];
 }
 
 /** A run of phrases with their definition, in senses[sense] (null: entry notes), its sub-sense or its note (data 0.7). */
@@ -54,14 +56,22 @@ export interface CollocMark {
 /** The anchor of a phrase on its page: the entry's anchor, "p", and the phrase as a slug ("n-p-bill-of-fare"). */
 export const phraseAnchor = (anchor: string, phrase: string) => `${anchor}-p-${slugify(phrase)}`;
 
-/** A quotation in a sense (index `sense`) or sub-sense (`sub`), with offsets in that text (data 0.6). */
-export interface QuoteMark {
-  sense: number; sub: number | null; start: number; end: number; authorStart: number; authorEnd: number;
+/** A quotation and its author, with offsets in the text that holds it. */
+export interface QuoteSpan {
+  start: number; end: number; authorStart: number; authorEnd: number;
   kind: "block" | "inline"; author: string; authorKey: string; authorName: string; ref: string | null;
 }
+/** A quotation in a sense (index `sense`) or sub-sense (`sub`) (data 0.6). */
+export interface QuoteMark extends QuoteSpan { sense: number; sub: number | null }
+/**
+ * A quotation in a note or a synonym essay (data 0.8). An essay:
+ * synonyms.essays[essay]. Otherwise a note: senses[sense].notes[note], or the
+ * entry's notes[note] when sense is null.
+ */
+export interface NoteQuoteMark extends QuoteSpan { sense: number | null; note: number | null; essay: number | null }
 
 /** An author as a link to their page; a full name the reader may not know is added for screen readers. */
-export function citeHtml(q: QuoteMark, printed: string): string {
+export function citeHtml(q: QuoteSpan, printed: string): string {
   const full = q.ref ?? q.authorName;
   const extra = full && full.replace(/\W/g, "").toLowerCase() !== printed.replace(/\W/g, "").toLowerCase() ? `<span class="vh"> (${escapeHtml(full)})</span>` : "";
   return `<cite><a href="/author/${q.authorKey}" class="x">${escapeHtml(printed)}${extra}</a></cite>`;
@@ -174,7 +184,7 @@ function sliceBlock(b: Block, spans: UnusualSpan[], from: number, to: number): [
  * around it as paragraphs; an inline quotation keeps its quote marks and
  * gets a linked <cite> for its author. Without quotations, blockHtml().
  */
-function quotedHtml(b: Block, quotes: QuoteMark[], locate: Locate, spans: UnusualSpan[]): string {
+function quotedHtml(b: Block, quotes: QuoteSpan[], locate: Locate, spans: UnusualSpan[], cls = "st"): string {
   const blocks = quotes.filter((q) => q.kind === "block").sort((a, c) => a.start - c.start);
   const inlines = quotes.filter((q) => q.kind === "inline");
   const cites = (from: number, to: number) =>
@@ -185,7 +195,7 @@ function quotedHtml(b: Block, quotes: QuoteMark[], locate: Locate, spans: Unusua
     const trail = t.length - t.trimEnd().length;
     if (!t.trim()) return "";
     const [sb, ss] = sliceBlock(b, spans, from + lead, to - trail);
-    return blockHtml(sb, locate, "p", "st", "text", ss, cites(from + lead, to - trail));
+    return blockHtml(sb, locate, "p", cls, "text", ss, cites(from + lead, to - trail));
   };
   let html = "";
   let at = 0;
@@ -201,7 +211,7 @@ function quotedHtml(b: Block, quotes: QuoteMark[], locate: Locate, spans: Unusua
 }
 
 /** Quotations inside [from, to) of a text, moved to match a slice that starts at `from`. */
-const shiftQuotes = (qs: QuoteMark[], from: number, to: number) =>
+const shiftQuotes = <Q extends QuoteSpan>(qs: Q[], from: number, to: number): Q[] =>
   qs.filter((q) => q.start >= from && q.authorEnd <= to).map((q) => ({ ...q, start: q.start - from, end: q.end - from, authorStart: q.authorStart - from, authorEnd: q.authorEnd - from }));
 
 /** A text (with its quotations) up to `cut`: what stays in the sense once its phrases move to the Phrases list. */
@@ -217,7 +227,7 @@ function textHtml(b: Block, quotes: QuoteMark[], locate: Locate, unusual: Unusua
 /** Where a text's phrases begin (the first run moved to the Phrases list), or its length when it has none. */
 const cutOf = (text: string, runs: CollocMark[]) => Math.min(text.length, ...runs.map((c) => c.at));
 
-function senseInner(s: Sense, locate: Locate, anchor: string, unusual: UnusualFinder, quotes: QuoteMark[] = [], cols: CollocMark[] = []): string {
+function senseInner(s: Sense, locate: Locate, anchor: string, unusual: UnusualFinder, quotes: QuoteMark[] = [], cols: CollocMark[] = [], noteQuotes: NoteQuoteMark[] = []): string {
   const at = (sub: number | null, note: number | null) => cols.filter((c) => c.sub === sub && c.note === note);
   let html = textHtml(s, quotes.filter((q) => q.sub === null), locate, unusual, cutOf(s.text, at(null, null)));
   if (s.sub.length) {
@@ -225,14 +235,16 @@ function senseInner(s: Sense, locate: Locate, anchor: string, unusual: UnusualFi
       .map((x, j) => `<li id="${anchor}-${s.n ?? "u"}${x.letter}" value="${x.letter.charCodeAt(0) - 96}">${textHtml(x, quotes.filter((q) => q.sub === j), locate, unusual, cutOf(x.text, at(j, null)))}</li>`)
       .join("")}</ol>`;
   }
-  s.notes.forEach((n, k) => { html += noteHtml(n, locate, cutOf(n.text, at(null, k))); });
+  s.notes.forEach((n, k) => { html += noteHtml(n, locate, cutOf(n.text, at(null, k)), noteQuotes.filter((q) => q.note === k)); });
   return html;
 }
 
-function noteHtml(n: Block, locate: Locate, cut = n.text.length): string {
+/** A note up to `cut` (where its phrases begin), with the quotations found in it (data 0.8) set as in a sense. */
+function noteHtml(n: Block, locate: Locate, cut = n.text.length, quotes: QuoteSpan[] = []): string {
   const b = cut < n.text.length ? sliceBlock(n, [], 0, n.text.slice(0, cut).trimEnd().length)[0] : n;
   if (!b.text.trim()) return "";
-  return `<div class="note"><span class="cap">Note</span>${blockHtml(b, locate, "p", "")}</div>`;
+  const qs = shiftQuotes(quotes, 0, b.text.length);
+  return `<div class="note"><span class="cap">Note</span>${qs.length ? quotedHtml(b, qs, locate, [], "") : blockHtml(b, locate, "p", "")}</div>`;
 }
 
 /**
@@ -275,7 +287,9 @@ export function phrasesHtml(e: RenderableEntry, locate: Locate, anchor: string, 
  * paragraph last, shown as a plain line until data 0.3 (DESIGN.md §4a).
  */
 export function bodyHtml(e: RenderableEntry, locate: Locate, anchor: string, unusual: UnusualFinder = NONE, slug = ""): string {
-  const parts: string[] = e.notes.map((n, k) => noteHtml(n, locate, cutOf(n.text, (e.collocations ?? []).filter((c) => c.sense === null && c.note === k))));
+  const nq = e.noteQuotes ?? [];
+  const parts: string[] = e.notes.map((n, k) =>
+    noteHtml(n, locate, cutOf(n.text, (e.collocations ?? []).filter((c) => c.sense === null && c.note === k)), nq.filter((q) => q.sense === null && q.essay === null && q.note === k)));
   let list: string[] = [];
   const flush = () => {
     if (list.length) parts.push(`<ol class="s">${list.join("")}</ol>`);
@@ -284,7 +298,7 @@ export function bodyHtml(e: RenderableEntry, locate: Locate, anchor: string, unu
   e.senses.forEach((s, i) => {
     const qs = (e.quotes ?? []).filter((q) => q.sense === i);
     const cs = (e.collocations ?? []).filter((c) => c.sense === i);
-    const inner = senseInner(s, locate, anchor, unusual, qs, cs);
+    const inner = senseInner(s, locate, anchor, unusual, qs, cs, nq.filter((q) => q.sense === i));
     if (s.n !== null) {
       list.push(`<li id="${anchor}-${s.n}" value="${s.n}">${inner}</li>`);
     } else if (inner) {
@@ -294,7 +308,7 @@ export function bodyHtml(e: RenderableEntry, locate: Locate, anchor: string, unu
   });
   flush();
   parts.push(phrasesHtml(e, locate, anchor, unusual));
-  if (e.synonyms) parts.push(synonymsHtml(e.synonyms, locate, anchor, slug));
+  if (e.synonyms) parts.push(synonymsHtml(e.synonyms, locate, anchor, slug, nq.filter((q) => q.essay !== null)));
   else if (e.syn) {
     const body = e.syn.replace(/^Syn\.\s*/, "").replace(/^\s*--\s*/, "");
     parts.push(`<p class="syn"><span class="cap">Syn.</span>${prose(body)}</p>`);
@@ -319,14 +333,16 @@ export function compareHref(compares: Linked[], locate: Locate): string | null {
  * paragraphs as printed. Used on the entry that prints it, on the pages of
  * the words it compares, and on /synonyms.
  */
-export function essayHtml(x: Essay, locate: Locate, headingTag = "h4"): string {
+export function essayHtml(x: Essay, locate: Locate, headingTag = "h4", quotes: QuoteSpan[] = []): string {
+  // A line break becomes a space, one character for one, so the quotations' offsets still hold.
+  const body: Block = { text: x.text.replace(/\n(?!\n)/g, " "), xrefs: [] };
   const head = x.compares.length
     ? x.compares.map((c) => linkedHtml(c, locate)).join('<span class="sep" aria-hidden="true"> · </span>')
     : "On these words";
   const cmp = compareHref(x.compares, locate);
   return (
     `<div class="essay"><${headingTag} class="eh">${head}</${headingTag}>` +
-    blockHtml({ text: x.text.replace(/\n(?!\n)/g, " "), xrefs: [] }, locate, "p", "et") +
+    (quotes.length ? quotedHtml(body, quotes, locate, [], "et") : blockHtml(body, locate, "p", "et")) +
     (cmp ? `<p class="cmp"><a href="${cmp}" class="t">Compare side by side →</a></p>` : "") +
     `</div>`
   );
@@ -336,11 +352,11 @@ export function essayHtml(x: Essay, locate: Locate, headingTag = "h4"): string {
  * The Synonyms block of an entry (DESIGN.md §4, "Is there a better word?"):
  * the list with each word linked, the note with its links, then the essays.
  */
-export function synonymsHtml(s: Synonyms, locate: Locate, anchor: string, slug = ""): string {
+export function synonymsHtml(s: Synonyms, locate: Locate, anchor: string, slug = "", essayQuotes: NoteQuoteMark[] = []): string {
   let html = `<section class="syns" id="${anchor}-syn" aria-labelledby="${anchor}-syn-h"><h3 id="${anchor}-syn-h" class="cap sh">Synonyms</h3>`;
   if (s.words.length) html += `<ul class="sw">${s.words.map((w) => `<li>${linkedHtml(w, locate)}</li>`).join("")}</ul>`;
   if (s.words.length > 2 && slug) html += `<p class="cmp"><a href="/search?like=${encodeURIComponent(slug)}" class="t">Filter these by rhythm →</a></p>`;
   if (s.note) html += blockHtml(s.note, locate, "p", "snote");
-  for (const x of s.essays) html += essayHtml({ ...x, xrefs: [] }, locate);
+  s.essays.forEach((x, m) => { html += essayHtml({ ...x, xrefs: [] }, locate, "h4", essayQuotes.filter((q) => q.essay === m)); });
   return html + "</section>";
 }

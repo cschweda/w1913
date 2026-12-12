@@ -2,7 +2,7 @@
 // the "segment" layer only; later layers add optional fields (DESIGN.md §3a).
 import { z } from "zod";
 
-export const LAYERS = ["segment", "senses", "syn", "labels", "prosody", "forms", "quotes", "collocations"] as const;
+export const LAYERS = ["segment", "senses", "syn", "labels", "prosody", "forms", "quotes", "collocations", "notequotes"] as const;
 export const Layer = z.enum(LAYERS);
 export type Layer = z.infer<typeof Layer>;
 
@@ -165,8 +165,42 @@ export const CollocationFields = z.object({
 export const CollocationsEntry = QuotesEntry.extend(CollocationFields.shape).strict();
 export type CollocationsEntry = z.infer<typeof CollocationsEntry>;
 
-/** Any edition line: the segment layer alone, or with the senses, syn, labels, prosody, forms, quotes and collocations layers. */
-export const EditionEntry = z.union([CollocationsEntry, QuotesEntry, ProsodyEntry, LabelsEntry, SynEntry, SensesEntry, SegmentEntry]);
+/**
+ * The "notequotes" layer (data 0.8): quotations in the texts the quotes layer
+ * does not read: an entry's notes, a sense's notes, and the synonym essays.
+ * Kept apart from `quotes`, whose `sense` always names a sense, so nothing
+ * that reads `quotes` changes.
+ */
+export const NoteQuoteFields = z.object({
+  noteQuotes: z.array(
+    z
+      .object({
+        /**
+         * Which text. An essay: synonyms.essays[essay] (sense and note are null).
+         * Otherwise a note: senses[sense].notes[note], or the entry's notes[note] when sense is null.
+         */
+        sense: z.number().int().nullable(),
+        note: z.number().int().nullable(),
+        essay: z.number().int().nullable(),
+        /** Offsets in that text: the quotation, and its author as printed. */
+        start: z.number().int(),
+        end: z.number().int(),
+        authorStart: z.number().int(),
+        authorEnd: z.number().int(),
+        kind: z.enum(["block", "inline"]),
+        author: z.string(),
+        authorKey: z.string(),
+        authorName: z.string(),
+        ref: z.string().nullable(),
+      })
+      .strict(),
+  ),
+});
+export const NoteQuotesEntry = CollocationsEntry.extend(NoteQuoteFields.shape).strict();
+export type NoteQuotesEntry = z.infer<typeof NoteQuotesEntry>;
+
+/** Any edition line: the segment layer alone, or with the senses, syn, labels, prosody, forms, quotes, collocations and notequotes layers. */
+export const EditionEntry = z.union([NoteQuotesEntry, CollocationsEntry, QuotesEntry, ProsodyEntry, LabelsEntry, SynEntry, SensesEntry, SegmentEntry]);
 export type EditionEntry = z.infer<typeof EditionEntry>;
 
 export const Manifest = z

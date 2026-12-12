@@ -17,7 +17,7 @@ npx w1913 bill of fare            # a phrase defined inside an entry
 npx w1913 --suggest saun          # headwords starting with "saun"
 npx w1913 --json goeth            # JSON, for scripts
 npx w1913 -n 2 walk               # at most two senses per entry
-npx w1913 --build w1913-lookup-0.7.json.gz subtle   # offline
+npx w1913 --build w1913-lookup-0.8.json.gz subtle   # offline
 ```
 
 ```text
@@ -50,7 +50,7 @@ Examples:
   npx w1913 bill of fare                a phrase defined inside an entry (under Bill)
   npx w1913 --suggest saun              Saunter, Saunterer, â€¦
   npx w1913 --json goeth                the whole result as JSON, for scripts
-  npx w1913 --build w1913-lookup-0.7.json.gz subtle
+  npx w1913 --build w1913-lookup-0.8.json.gz subtle
                                         offline, from a downloaded lookup build
 
 Options:
@@ -88,7 +88,7 @@ npm install w1913
 ```ts
 import { createLookup } from "w1913";
 
-const build = await (await fetch("/w1913-lookup-0.7.json")).json(); // or readFile in Electron/Node
+const build = await (await fetch("/w1913-lookup-0.8.json")).json(); // or readFile in Electron/Node
 const dictionary = createLookup(build);
 
 dictionary.lookup("goeth");
@@ -119,7 +119,7 @@ dictionary.suggest("saun");      // [{ headword: "Saunter", slug: "saunter" }, â
 
 ```ts
 import { createShardedLookup } from "w1913";
-const dictionary = createShardedLookup((prefix) => fetch(`https://w1913.com/data/0.7/${prefix}.json`).then((r) => (r.ok ? r.json() : null)));
+const dictionary = createShardedLookup((prefix) => fetch(`https://w1913.com/data/0.8/${prefix}.json`).then((r) => (r.ok ? r.json() : null)));
 await dictionary.lookup("walked");
 ```
 

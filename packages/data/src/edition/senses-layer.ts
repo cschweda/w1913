@@ -11,7 +11,7 @@ import { listedForms } from "../prosody/forms.ts";
 import { findQuotes } from "../quotes/parse.ts";
 import { normaliseAuthor } from "../quotes/authors.ts";
 import { findCollocations } from "../collocations/parse.ts";
-import type { CollocationsEntry, QuotesEntry, ProsodyEntry, LabelsEntry, SegmentEntry, SensesEntry, SynEntry } from "./schema.ts";
+import type { CollocationsEntry, NoteQuotesEntry, QuotesEntry, ProsodyEntry, LabelsEntry, SegmentEntry, SensesEntry, SynEntry } from "./schema.ts";
 
 type ResolvedXref = XrefMatch & { id: string | null };
 
@@ -113,8 +113,8 @@ export function toProsodyEntry(e: LabelsEntry): ProsodyEntry {
  * sub-sense's text, authors normalised (quotes/authors.ts). Measured against
  * the tagged edition (src/eval/quotes-cli.ts): 97.9% precision for a
  * quotation with its author, 90.4% recall (parser 0.6.2, 12 Dec 2026; it
- * was 97.7% and 87.3%). Quotations inside notes and synonym essays are not
- * looked for yet; the answer key has about 700 of them.
+ * was 97.7% and 87.3%). Quotations inside notes and synonym essays are the
+ * notequotes layer's (data 0.8, below): with them, 97.8% and 92.6%.
  */
 export function toQuotesEntry(e: ProsodyEntry): QuotesEntry {
   const quotes: QuotesEntry["quotes"] = [];
@@ -153,4 +153,24 @@ export function toCollocationsEntry(e: QuotesEntry, resolve: (x: XrefMatch) => s
     s.notes.forEach((n, k) => scan(n.text, i, null, k));
   });
   return { ...e, collocations, layers: ["segment", "senses", "syn", "labels", "prosody", "forms", "quotes", "collocations"] };
+}
+
+/**
+ * The notequotes layer (data 0.8): findQuotes() over the texts the quotes
+ * layer leaves out: the entry's notes, each sense's notes, and the synonym
+ * essays. Same heuristics, same author table.
+ */
+export function toNoteQuotesEntry(e: CollocationsEntry): NoteQuotesEntry {
+  const noteQuotes: NoteQuotesEntry["noteQuotes"] = [];
+  const scan = (text: string, sense: number | null, note: number | null, essay: number | null) => {
+    if (!text) return;
+    for (const q of findQuotes(text).quotes) {
+      const a = normaliseAuthor(q.author);
+      noteQuotes.push({ sense, note, essay, start: q.start, end: q.end, authorStart: q.authorStart, authorEnd: q.authorEnd, kind: q.kind, author: q.author, authorKey: a.key, authorName: a.name, ref: a.ref });
+    }
+  };
+  e.notes.forEach((n, k) => scan(n.text, null, k, null));
+  e.senses.forEach((s, i) => s.notes.forEach((n, k) => scan(n.text, i, k, null)));
+  e.synonyms?.essays.forEach((x, m) => scan(x.text, null, null, m));
+  return { ...e, noteQuotes, layers: ["segment", "senses", "syn", "labels", "prosody", "forms", "quotes", "collocations", "notequotes"] };
 }

@@ -29,7 +29,10 @@ if (!tagged.length) { console.log("No tagged files in cache/tagged; skipping.");
 const canonical = await loadCanonical();
 const { entries } = segment(canonical.lines, canonical.firstLineNumber);
 const pairing = pairEntries(entries, tagged);
-type Ed = { line: number; headword: string; senses: { text: string; sub: { text: string }[]; notes: { text: string }[] }[]; notes: { text: string }[] };
+type Ed = {
+  line: number; headword: string; senses: { text: string; sub: { text: string }[]; notes: { text: string }[] }[]; notes: { text: string }[];
+  synonyms?: { essays: { text: string }[] } | null; noteQuotes?: unknown[];
+};
 const byLine = new Map<number, Ed>();
 for (const l of readFileSync(path.join(editionsDir, `w1913-${version}`, `w1913-${version}.jsonl`), "utf8").split("\n")) {
   if (!l) continue;
@@ -50,6 +53,8 @@ for (const p of pairing.pairs) {
   entriesScored++;
   const key = keyOf(p.tagged.raw);
   const texts = ed.senses.flatMap((s) => [s.text, ...s.sub.map((x) => x.text)]).filter(Boolean);
+  // From data 0.8 (the notequotes layer) the edition also marks quotations in notes and synonym essays.
+  if (ed.noteQuotes) texts.push(...[...ed.notes, ...ed.senses.flatMap((s) => s.notes), ...(ed.synonyms?.essays ?? [])].map((b) => b.text).filter(Boolean));
   const found: Quote[] = [];
   const auth: string[] = [];
   for (const t of texts) { const f = findQuotes(t); found.push(...f.quotes); auth.push(...f.authorities.map((a) => a.author)); }

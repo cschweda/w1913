@@ -157,6 +157,16 @@ describe.skipIf(!existsSync(file))("v0.18.0 features against the database", () =
     const n = db.prepare("SELECT count(*) AS n FROM entries WHERE (sounds IS NULL) != (clip IS NULL)").get() as { n: number };
     expect(n.n).toBe(0);
   });
+  it("sets quotations in notes and synonym essays as quotations (data 0.8)", () => {
+    // A note: "abdicate" has one with a quotation from Gibbon.
+    const body = (db.prepare("SELECT group_concat(body_html, '') AS h FROM entries WHERE slug = 'abdicate'").get() as { h: string }).h;
+    expect(body).toMatch(/class="note"><span class="cap">Note<\/span>.*?<blockquote class="qt">.*?<a href="\/author\/gibbon"/s);
+    // An essay: the quotation is on its author's page, pointing at the Synonyms block.
+    const inEssays = db.prepare("SELECT count(*) AS n FROM quotes WHERE anchor LIKE '%-syn'").get() as { n: number };
+    expect(inEssays.n).toBeGreaterThan(300);
+    const essay = db.prepare("SELECT html FROM essays WHERE from_slug = 'abash'").get() as { html: string };
+    expect(essay.html).toMatch(/<blockquote class="qt">.*Satan stood/s);
+  });
   it("lists pages for the sitemap at the address each really has", () => {
     // A dictionary word that is also a site address (check, search, origins) lives under /w/.
     const reserved = (db.prepare("SELECT slug FROM pages").all() as { slug: string }[]).filter((p) => (config.reservedWords as readonly string[]).includes(p.slug));
