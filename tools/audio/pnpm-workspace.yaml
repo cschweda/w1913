@@ -1,0 +1,8 @@
+# tools/audio is installed on its own, not with the main workspace: the speech
+# model's runtime is large, and neither CI nor the site build needs it.
+packages: []
+minimumReleaseAge: 10080
+allowBuilds:
+  onnxruntime-node: true
+  protobufjs: false
+  sharp: false

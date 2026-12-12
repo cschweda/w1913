@@ -147,6 +147,16 @@ describe.skipIf(!existsSync(file))("v0.18.0 features against the database", () =
     // Anywhere is a real place.
     expect(openAt(db, anywhere(db)!)).not.toBeNull();
   });
+  it("gives an entry a recording wherever it has a sounds-like, and homographs their own", () => {
+    const rows = db.prepare("SELECT pos, sounds, clip FROM entries WHERE slug = 'record' ORDER BY ord").all() as { pos: string; sounds: string | null; clip: string | null }[];
+    const noun = rows.find((r) => r.pos === "n.")!;
+    const verb = rows.find((r) => r.pos === "v. t.")!;
+    expect(noun.clip).toMatch(/^[0-9a-f]{16}$/);
+    expect(verb.clip).toMatch(/^[0-9a-f]{16}$/);
+    expect(noun.clip).not.toBe(verb.clip);
+    const n = db.prepare("SELECT count(*) AS n FROM entries WHERE (sounds IS NULL) != (clip IS NULL)").get() as { n: number };
+    expect(n.n).toBe(0);
+  });
   it("lists pages for the sitemap at the address each really has", () => {
     // A dictionary word that is also a site address (check, search, origins) lives under /w/.
     const reserved = (db.prepare("SELECT slug FROM pages").all() as { slug: string }[]).filter((p) => (config.reservedWords as readonly string[]).includes(p.slug));

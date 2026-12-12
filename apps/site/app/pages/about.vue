@@ -82,8 +82,21 @@ useHead({ script: [ldScript(webPageLd({ type: "AboutPage", url: `${config.site.u
       connection. Nothing is saved until you ask, and you can remove it again here.
     </p>
     <ClientOnly><OfflineControl /></ClientOnly>
+    <h2 id="recordings">Recorded pronunciations</h2>
+    <p>
+      Where a headword has a "sounds like", <b>Say it</b> plays a recording of it in one of three voices. The recordings are made
+      from the word's sounds as the CMU dictionary gives them, never from its spelling, so the voice cannot guess: they are
+      modern American, like the spellings above (the third voice is British, saying the same American sounds). The voices are those of
+      <a href="https://huggingface.co/hexgrad/Kokoro-82M" class="x">Kokoro</a>, an open-source speech model (Apache 2.0), run
+      on our own computer; no speech service is involved. A word with no recording is read by your own device, from its
+      spelling, and that is a guess: the button says so.
+    </p>
     <h2>Privacy</h2>
     <p>No accounts and no tracking cookies. The words you look up are not logged. Your trail and theme stay in your browser.</p>
+    <p>
+      The recorded pronunciations are plain files on <code>audio.w1913.com</code>, the same server as the site, and its request
+      log is switched off. Nothing else is fetched from anywhere but this site.
+    </p>
     <p>
       To stop one computer from flooding the site, the server counts how many requests each internet address has made in the last few seconds.
       It keeps that count in memory only, never what was asked for, and never on disk; it is gone when the count runs down or the site restarts.

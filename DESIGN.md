@@ -170,6 +170,7 @@ The plain text keeps syllables and stress but lost its vowel marks (§2 problem 
 - `apps/site/scripts/cmu-subset.ts` cuts the pinned `cmudict.dict` (SHA-256 checked) to the words W1913 has: 31,995 words, 1 MB, committed as `apps/site/data/cmudict-w1913.txt`, so deploys fetch nothing.
 - It is modern American and says so on every use, with a link to the About page's account of it.
 - **Rhymes (v0.17.0)** use the same pronunciation: two words rhyme when their phones match from the last primary-stressed vowel to the end (`shared/rhymes.ts`). An entry CMU lacks gets **spelling** matches instead: the letters from the 1913's own stressed vowel to the end (*yaffle*: *baffle, raffle, snaffle*), always labelled "may not rhyme". 24,299 pages rhyme by sound and 67,144 more by spelling. Each entry page has a Rhymes section, grouped by syllable count, with a group per pronunciation when homographs differ (*minute*); `/search?rhyme=<word>` lists them all with the rhythm filter.
+- **Recorded pronunciations (v0.19.0)** use the same pronunciation again. Wherever an entry has a "sounds like", `tools/audio` makes a clip from its CMU phones with the open-source Kokoro model (Apache 2.0), run on a developer's machine: the model is given phones, never spelling, so it cannot guess. A clip is named by a hash of the phones (`apps/site/shared/audio.ts`), which the import stores as `entries.clip`, so there is no manifest and homographs with different stress get different clips. Three voices, shown as Voice 1 to 3 (two American, one British saying the same American sounds). The clips are plain files on `audio.w1913.com`, a static site on the same droplet, copied there by rsync and never part of a deploy; the content policy allows media from that host only. A word without a clip, or a clip that cannot be fetched, falls back to the device's voice, captioned as a guess. **The 1913's own pronunciation is not available from Gutenberg** (checked 12 Dec 2026): #29765 has no vowel marks and the tagged files have a `(?)` placeholder where each pronunciation was printed.
 - **Rule:** an entry shows it only when CMU has the headword and agrees with the 1913 on syllable count and primary stress (so *RE-cord*, n., and *re-CORD*, v., each get their own); for one syllable, which the 1913 leaves unmarked, only a word CMU says one way (*time*, never *lead* or *wind*). Otherwise nothing is shown rather than a guess. 35,386 entries have one; most of the 1913's rarer words do not (CMU covers 28% of single-word pages).
 
 ---
@@ -571,6 +572,10 @@ Data and site advance together, one layer at a time. The edition is never "finis
 ---
 
 ## 9. Change log
+
+**v0.19.0 (12 Dec 2026)**
+- Say it plays recorded pronunciations made from CMU phones (§2, "Outside sources"); the device's voice remains only as a marked fallback. A second host, `audio.w1913.com`, serves them.
+- Pronunciation from the Gutenberg sources is closed: neither has it.
 
 **v0.18.0 (12 Dec 2026), decisions recorded in this document**
 - Non-goals: spaced repetition reversed (a small Leitner schedule in the browser).

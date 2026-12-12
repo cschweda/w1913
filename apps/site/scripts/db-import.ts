@@ -20,6 +20,7 @@ import { makeLabeler, type Label } from "../shared/labels.ts";
 import { definitionFrequency, unusualSpans } from "../shared/unusual.ts";
 import { cardSenses, isCardOk } from "../shared/cards.ts";
 import { agreeing, parseCmu, respell } from "../shared/sounds.ts";
+import { clipName } from "../shared/audio.ts";
 import { soundKey, spellingKey } from "../shared/rhymes.ts";
 import { prosodyOf } from "../shared/prosody.ts";
 import { entryPath } from "../shared/fold.ts";
@@ -80,6 +81,8 @@ const soundsOf = (e: Entry) => {
   soundsCount++;
   return respell(p);
 };
+/** The recorded pronunciation's clip name (shared/audio.ts; tools/audio makes the clips): wherever there is a "sounds like". */
+const clipOf = (e: Entry) => { const p = pronOf(e); return p ? clipName(p) : null; };
 // Rhymes (v0.17.0; shared/rhymes.ts): an entry's sound key (CMU) and spelling key (the 1913's stress).
 const rhymeKeyOf = (e: Entry) => { const p = pronOf(e); return p ? soundKey(p) : null; };
 /** Syllables for ordering rhymes: the 1913's count, else CMU's, else 1 for an unmarked one-vowel-group word ("Time"). */
@@ -129,7 +132,7 @@ db.exec(`
   CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   CREATE TABLE entries (
     id TEXT PRIMARY KEY, slug TEXT NOT NULL, ord INTEGER NOT NULL, homograph_no INTEGER NOT NULL,
-    anchor TEXT NOT NULL, headword TEXT NOT NULL, headword_marked TEXT, syllables INTEGER, stress TEXT, pos TEXT, pos_title TEXT, sounds TEXT, rhyme_key TEXT, spell_key TEXT, rhyme_syl INTEGER,
+    anchor TEXT NOT NULL, headword TEXT NOT NULL, headword_marked TEXT, syllables INTEGER, stress TEXT, pos TEXT, pos_title TEXT, sounds TEXT, clip TEXT, rhyme_key TEXT, spell_key TEXT, rhyme_syl INTEGER,
     letter TEXT NOT NULL, sense_count INTEGER NOT NULL, meta_html TEXT NOT NULL, body_html TEXT NOT NULL,
     text TEXT NOT NULL, summary TEXT NOT NULL, first_sense TEXT NOT NULL,
     card_ok INTEGER NOT NULL, card_json TEXT NOT NULL, wotd INTEGER
@@ -152,7 +155,7 @@ db.exec(`
   CREATE TABLE phrases (fold TEXT NOT NULL, phrase TEXT NOT NULL, slug TEXT NOT NULL, anchor TEXT NOT NULL, ord INTEGER NOT NULL);
   CREATE TABLE backlinks (slug TEXT NOT NULL, from_slug TEXT NOT NULL, from_headword TEXT NOT NULL, from_ord INTEGER NOT NULL);
 `);
-const insEntry = db.prepare(`INSERT INTO entries VALUES (@id,@slug,@ord,@homograph_no,@anchor,@headword,@headword_marked,@syllables,@stress,@pos,@pos_title,@sounds,@rhyme_key,@spell_key,@rhyme_syl,@letter,@sense_count,@meta_html,@body_html,@text,@summary,@first_sense,@card_ok,@card_json,@wotd)`);
+const insEntry = db.prepare(`INSERT INTO entries VALUES (@id,@slug,@ord,@homograph_no,@anchor,@headword,@headword_marked,@syllables,@stress,@pos,@pos_title,@sounds,@clip,@rhyme_key,@spell_key,@rhyme_syl,@letter,@sense_count,@meta_html,@body_html,@text,@summary,@first_sense,@card_ok,@card_json,@wotd)`);
 let cardOk = 0;
 /** Rule (DESIGN.md §4): every sense carries a natural-science subject label. */
 const onlyNaturalScience = (e: Entry) =>
@@ -273,7 +276,7 @@ db.transaction(() => {
     const anchor = anchorOf.get(e.id)!;
     insEntry.run({
       id: e.id, slug, ord: e.ord, homograph_no: Number(e.id.match(/-(\d+)$/)![1]), anchor,
-      headword: e.headword, headword_marked: e.marked, sounds: soundsOf(e), rhyme_key: rhymeKeyOf(e), spell_key: spellKeyOf(e), rhyme_syl: rhymeSylOf(e), syllables: e.prosody?.syllables ?? null, stress: e.prosody?.stress ?? null, pos: e.pos, pos_title: e.pos ? posTitle(e.pos) : null,
+      headword: e.headword, headword_marked: e.marked, sounds: soundsOf(e), clip: clipOf(e), rhyme_key: rhymeKeyOf(e), spell_key: spellKeyOf(e), rhyme_syl: rhymeSylOf(e), syllables: e.prosody?.syllables ?? null, stress: e.prosody?.stress ?? null, pos: e.pos, pos_title: e.pos ? posTitle(e.pos) : null,
       letter: (foldForCompare(e.headword)[0] ?? "#").toUpperCase(),
       sense_count: e.senses.filter((s) => s.n !== null).length,
       meta_html: metaHtml(e, locate), body_html: bodyHtml(e, locate, anchor, unusualFor(e), slug), text: e.text, summary: summaryOf(e), first_sense: firstSenseOf(e),

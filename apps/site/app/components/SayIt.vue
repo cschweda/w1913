@@ -1,9 +1,13 @@
 <script setup lang="ts">
-// "Say it": the word spoken by the visitor's own device (Web Speech API).
-// Nothing is fetched or sent; it works offline. The 1913 text has no
-// reliable pronunciations, so this is the device's reading of the spelling,
-// and the caption says so. Hidden where speech is unavailable.
-const props = defineProps<{ word: string }>();
+// "Say it". Where the word has a recorded pronunciation (clip; shared/audio.ts)
+// that is played: made from the word's sounds, so it is exact, in modern
+// American. Otherwise, or if the recording cannot be fetched (offline), the
+// visitor's own device reads the spelling (Web Speech API), which is a guess,
+// and the caption says so. Hidden where there is neither.
+const props = defineProps<{ word: string; clip?: string | null }>();
+const { playing, play, stop } = useVoice();
+/** The device's voice is in use for this word: no recording, or it could not be played. */
+const guessing = ref(!props.clip);
 
 const supported = ref(false);
 const speaking = ref(false);
@@ -34,7 +38,14 @@ onBeforeUnmount(() => {
   }
 });
 
-function say() {
+const active = computed(() => speaking.value || (!!props.clip && playing.value === props.clip));
+async function say() {
+  if (props.clip && playing.value === props.clip) return stop();
+  if (props.clip && !speaking.value) {
+    if (await play(props.clip)) { guessing.value = false; return; }
+    guessing.value = true;
+    if (!supported.value) return;
+  }
   const synth = window.speechSynthesis;
   if (speaking.value) { synth.cancel(); speaking.value = false; return; }
   synth.cancel();
@@ -49,16 +60,17 @@ function say() {
 </script>
 
 <template>
-  <div v-if="supported" class="say">
-    <button type="button" :class="['btn', 'sayb', { on: speaking }]" @click="say">
+  <div v-if="supported || clip" class="say">
+    <button type="button" :class="['btn', 'sayb', { on: active }]" @click="say">
       <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20">
         <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
-        <path v-if="!speaking" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        <path v-if="!active" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
         <path v-else d="M16 9h2v6h-2zM20 9h2v6h-2z" fill="currentColor" />
       </svg>
-      <span>{{ speaking ? "Stop" : "Say it" }}</span>
+      <span>{{ active ? "Stop" : "Say it" }}</span>
     </button>
-    <span class="cap">your device's voice</span>
+    <VoicePicker v-if="clip && !guessing" />
+    <span v-else class="cap">your device's voice, a guess</span>
   </div>
 </template>
 

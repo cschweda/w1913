@@ -17,6 +17,37 @@ Design history (Drafts 2–5.5) is kept in DESIGN.md §9.
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-12
+
+Recorded pronunciations.
+
+### Added
+
+- **Say it plays a recording** where the headword has a "sounds like" (35,386 entries; 23,512
+  distinct pronunciations). The recordings are made from the word's sounds as the CMU
+  dictionary gives them, never from its spelling, so they are exact, in modern American. Three
+  voices, "Voice 1" to "Voice 3" (the third is a British voice saying the same sounds), chosen beside the button and kept in the browser.
+- **"Hear it" on each entry** where a page has more than one pronunciation: *record* the noun
+  and *record* the verb each play their own.
+- `tools/audio`: the generator (the open-source Kokoro model, run locally) and `pnpm audio`,
+  `pnpm audio:publish`. The clips are plain files on `audio.w1913.com`, a static site on the
+  same server; the site's content policy allows media from it and nothing else new.
+
+### Changed
+
+- A word with no recording is still read by the device's voice, now captioned "your device's
+  voice, a guess". If a recording cannot be fetched (offline), Say it falls back to the same.
+- The About page describes the recordings and says where they are served from.
+- The database has a new `entries.clip` column (the clip's name).
+
+### Not done
+
+- **The 1913's own pronunciation.** Checked on 12 December 2026, with Gutenberg back: book
+  #29765 on the site is byte-identical to the text used here (no vowel marks), and the tagged
+  files #660 to #670 have a `(?)` placeholder where each pronunciation was printed (71,377 of
+  them, none transcribed). Neither can supply it.
+- Recordings in the offline copy (it falls back to the device's voice).
+
 ## [0.18.2] - 2026-12-12
 
 ### Changed
@@ -732,7 +763,8 @@ First public release: w1913.com.
   p. ...]"), variants separated by spaces are split, a form ends at ". " when there is no part of
   speech, and a long header form no longer replaces the headword. Parser version 0.1.1.
 
-[Unreleased]: https://github.com/cschweda/w1913/compare/v0.18.2...HEAD
+[Unreleased]: https://github.com/cschweda/w1913/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/cschweda/w1913/compare/v0.18.2...v0.19.0
 [0.18.2]: https://github.com/cschweda/w1913/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/cschweda/w1913/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/cschweda/w1913/compare/v0.17.3...v0.18.0

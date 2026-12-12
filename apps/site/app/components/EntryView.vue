@@ -10,7 +10,7 @@ import { definedTermLd, ldScript } from "../../shared/structured";
 
 interface Entry {
   id: string; anchor: string; headword: string; headword_marked: string | null; pos: string | null;
-  pos_title: string | null; sounds: string | null; sense_count: number; meta_html: string; body_html: string;
+  pos_title: string | null; sounds: string | null; clip: string | null; sense_count: number; meta_html: string; body_html: string;
 }
 interface Page {
   labels: { code: string; name: string }[];
@@ -100,6 +100,8 @@ const sections = computed(() =>
 const longestRun = (s: string) => Math.max(1, ...s.split(/[\s-]+/).map((w) => [...w].length));
 const fit = (s: string) => ({ "--n": String(longestRun(s)) });
 
+/** The page's distinct recordings, in entry order (shared/audio.ts). */
+const clips = computed(() => [...new Set(page.entries.map((e) => e.clip).filter((c): c is string => !!c))]);
 const prosody = computed(() => Object.fromEntries(page.entries.map((e) => [e.id, prosodyOf(e.headword_marked)])));
 
 // The key: every abbreviation decoded on this page, parts of speech included.
@@ -155,7 +157,9 @@ useHead({
         <p v-if="fromForm" class="from" role="note"><i>{{ fromForm }}</i> is a form of <b>{{ page.headword }}</b>.</p>
         <div aria-hidden="true" class="bar" />
         <div class="tools">
-          <SayIt :word="page.headword" />
+          <!-- One recording for the page: play it. Several (record, the noun and the verb): each entry has its own button below. None: the device's voice. -->
+          <SayIt v-if="clips.length <= 1" :word="page.headword" :clip="clips[0] ?? null" />
+          <VoicePicker v-else />
           <SaveButton :slug="page.slug" :headword="page.headword" />
           <AddToList :slug="page.slug" :headword="page.headword" />
           <CiteButton :slug="page.slug" :headword="page.headword" :path="entryPath(page.slug)" />
@@ -181,10 +185,10 @@ useHead({
               <template v-for="(s, i) in prosody[e.id]!.syllables" :key="i"><span v-if="i" class="dot">·</span><span :class="['syl', `s${s.stress}`]">{{ s.text }}</span></template>
             </span>
             <span class="pros-text">{{ prosody[e.id]!.summary }}</span>
-            <span v-if="e.sounds" class="pros-text sounds">sounds like <b class="sl">{{ e.sounds }}</b> <span class="src">(modern American, <a href="/about#sounds" class="x">CMU</a>)</span></span>
+            <span v-if="e.sounds" class="pros-text sounds"><HearIt v-if="e.clip && clips.length > 1" :clip="e.clip" :word="e.headword" /> sounds like <b class="sl">{{ e.sounds }}</b> <span class="src">(modern American, <a href="/about#sounds" class="x">CMU</a>)</span></span>
           </p>
           <p v-else-if="e.sounds" class="pros">
-            <span class="pros-text sounds">sounds like <b class="sl">{{ e.sounds }}</b> <span class="src">(modern American, <a href="/about#sounds" class="x">CMU</a>)</span></span>
+            <span class="pros-text sounds"><HearIt v-if="e.clip && clips.length > 1" :clip="e.clip" :word="e.headword" /> sounds like <b class="sl">{{ e.sounds }}</b> <span class="src">(modern American, <a href="/about#sounds" class="x">CMU</a>)</span></span>
           </p>
           <!-- Rendered at import from the edition (shared/render.ts); all text escaped there. -->
           <div v-html="e.meta_html" />
