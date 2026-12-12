@@ -12,44 +12,45 @@ const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const q = computed(() => str(route.query.q));
 const like = computed(() => str(route.query.like));
 const rhyme = computed(() => str(route.query.rhyme));
+const pattern = computed(() => str(route.query.pattern));
 const inQuotes = computed(() => route.query.in === "quotes");
 const authorQ = computed(() => str(route.query.author));
 const syl = computed(() => str(route.query.syl));
 const stress = computed(() => str(route.query.stress));
 const page = computed(() => Math.max(1, Number(route.query.page ?? 1) || 1));
 type QuoteHit = { slug: string; headword: string; anchor: string; author: string; authorKey: string; authorName: string; ref: string | null; snippet: string };
-const { data } = await useFetch<Results & { page: number; per: number; like: { slug: string; headword: string } | null; rhyme?: { slug: string; headword: string } | null; kind?: "sound" | "spelling" | null; author?: { key: string; name: string } | null }>("/_w/search", {
-  query: { q, like, rhyme, syl, stress, page, in: computed(() => (inQuotes.value ? "quotes" : undefined)), author: authorQ },
-  key: computed(() => `search-${q.value}-${like.value}-${rhyme.value}-${syl.value}-${stress.value}-${page.value}-${inQuotes.value}-${authorQ.value}`),
+const { data } = await useFetch<Results & { page: number; per: number; like: { slug: string; headword: string } | null; rhyme?: { slug: string; headword: string } | null; kind?: "sound" | "spelling" | null; pattern?: { kind: "pattern" | "anagram"; shown: string } | null; author?: { key: string; name: string } | null }>("/_w/search", {
+  query: { q, like, rhyme, pattern, syl, stress, page, in: computed(() => (inQuotes.value ? "quotes" : undefined)), author: authorQ },
+  key: computed(() => `search-${q.value}-${like.value}-${rhyme.value}-${pattern.value}-${syl.value}-${stress.value}-${page.value}-${inQuotes.value}-${authorQ.value}`),
 });
 const quoteHits = computed(() => (inQuotes.value ? (data.value?.hits as unknown as QuoteHit[]) : []));
 /** "Words in definitions", "Synonyms of a word", "Rhymes for a word" (the rhythm filter combines with these), or "Words in quotations". */
-type Mode = "defs" | "like" | "rhyme" | "quotes";
-const modeOf = (): Mode => (inQuotes.value ? "quotes" : rhyme.value ? "rhyme" : like.value ? "like" : "defs");
+type Mode = "defs" | "like" | "rhyme" | "pattern" | "quotes";
+const modeOf = (): Mode => (inQuotes.value ? "quotes" : pattern.value ? "pattern" : rhyme.value ? "rhyme" : like.value ? "like" : "defs");
 const mode = ref<Mode>(modeOf());
-const input = ref(rhyme.value || like.value || q.value);
+const input = ref(pattern.value || rhyme.value || like.value || q.value);
 const sylIn = ref(syl.value);
 const stressIn = ref(stress.value);
-watch([q, like, rhyme, syl, stress, inQuotes], () => { mode.value = modeOf(); input.value = rhyme.value || like.value || q.value; sylIn.value = syl.value; stressIn.value = stress.value; });
+watch([q, like, rhyme, pattern, syl, stress, inQuotes], () => { mode.value = modeOf(); input.value = pattern.value || rhyme.value || like.value || q.value; sylIn.value = syl.value; stressIn.value = stress.value; });
 const pages = computed(() => (data.value ? Math.ceil(data.value.total / data.value.per) : 0));
-const active = computed(() => !!(q.value || like.value || rhyme.value));
+const active = computed(() => !!(q.value || like.value || rhyme.value || pattern.value));
 const ORD = ["first", "second", "third", "fourth", "fifth"];
 const rhythmText = computed(() => {
   const parts = [syl.value ? `${syl.value} syllable${syl.value === "1" ? "" : "s"}` : "", stress.value ? `stress on the ${ORD[Number(stress.value) - 1]}` : ""].filter(Boolean);
   return parts.length ? `, ${parts.join(", ")}` : "";
 });
 /** The query string for this result set on another page, keeping every filter. */
-const here = (extra: Record<string, string | number>) => ({ path: "/search", query: { ...(rhyme.value ? { rhyme: rhyme.value } : like.value ? { like: like.value } : { q: q.value }), ...(syl.value ? { syl: syl.value } : {}), ...(stress.value ? { stress: stress.value } : {}), ...(inQuotes.value ? { in: "quotes" } : {}), ...(authorQ.value ? { author: authorQ.value } : {}), ...extra } });
+const here = (extra: Record<string, string | number>) => ({ path: "/search", query: { ...(pattern.value ? { pattern: pattern.value } : rhyme.value ? { rhyme: rhyme.value } : like.value ? { like: like.value } : { q: q.value }), ...(syl.value ? { syl: syl.value } : {}), ...(stress.value ? { stress: stress.value } : {}), ...(inQuotes.value ? { in: "quotes" } : {}), ...(authorQ.value ? { author: authorQ.value } : {}), ...extra } });
 const marked = (m: string | null, fallback: string) => (m ? m.replace(/\*/g, "·").replace(/"/g, "″").replace(/`/g, "′") : fallback);
 
 function submit() {
   const v = input.value.trim();
   if (!v) return;
   if (mode.value === "quotes") return navigateTo({ path: "/search", query: { q: v, in: "quotes", ...(authorQ.value ? { author: authorQ.value } : {}) } });
-  navigateTo({ path: "/search", query: { [mode.value === "like" ? "like" : mode.value === "rhyme" ? "rhyme" : "q"]: v, ...(sylIn.value ? { syl: sylIn.value } : {}), ...(stressIn.value ? { stress: stressIn.value } : {}) } });
+  navigateTo({ path: "/search", query: { [mode.value === "like" ? "like" : mode.value === "rhyme" ? "rhyme" : mode.value === "pattern" ? "pattern" : "q"]: v, ...(sylIn.value ? { syl: sylIn.value } : {}), ...(stressIn.value ? { stress: stressIn.value } : {}) } });
 }
 const description = "Search inside the definitions of the 1913 Webster's: find the word for a meaning, in the words the dictionary itself used.";
-useSeoMeta({ title: () => (rhyme.value ? `Rhymes for “${rhyme.value}”` : like.value ? `Synonyms of “${like.value}”` : inQuotes.value && q.value ? `“${q.value}” in quotations` : q.value ? `“${q.value}” in definitions` : "Search definitions"), description, ogDescription: description, robots: () => (active.value ? "noindex" : "index") });
+useSeoMeta({ title: () => (pattern.value ? `Words like “${pattern.value}”` : rhyme.value ? `Rhymes for “${rhyme.value}”` : like.value ? `Synonyms of “${like.value}”` : inQuotes.value && q.value ? `“${q.value}” in quotations` : q.value ? `“${q.value}” in definitions` : "Search definitions"), description, ogDescription: description, robots: () => (active.value ? "noindex" : "index") });
 useHead({ script: [ldScript(webPageLd({ type: "SearchResultsPage", url: `${config.site.url}/search`, name: "Search definitions · W1913", description, modified: useRuntimeConfig().public.buildDate as string }), "ld-page")] });
 </script>
 
@@ -63,11 +64,12 @@ useHead({ script: [ldScript(webPageLd({ type: "SearchResultsPage", url: `${confi
         <label><input v-model="mode" type="radio" value="defs" /> Words in definitions</label>
         <label><input v-model="mode" type="radio" value="like" /> Synonyms of a word</label>
         <label><input v-model="mode" type="radio" value="rhyme" /> Rhymes for a word</label>
+        <label><input v-model="mode" type="radio" value="pattern" /> Letters and patterns</label>
         <label><input v-model="mode" type="radio" value="quotes" /> Words in quotations</label>
       </fieldset>
-      <label for="defq" class="cap">{{ mode === "like" ? "Synonyms of" : mode === "rhyme" ? "Rhymes for" : mode === "quotes" ? "Search the quotations" : "Search inside definitions" }}</label>
+      <label for="defq" class="cap">{{ mode === "like" ? "Synonyms of" : mode === "rhyme" ? "Rhymes for" : mode === "pattern" ? "A pattern, or letters to rearrange" : mode === "quotes" ? "Search the quotations" : "Search inside definitions" }}</label>
       <div class="row">
-        <input id="defq" v-model="input" type="search" class="in" :placeholder="mode === 'like' ? 'lofty, sad, walk' : mode === 'rhyme' ? 'time, night, sea' : mode === 'quotes' ? 'sea, moonlight, &quot;to be or not&quot;' : 'walk idly, a young salmon, dread of water'" autocomplete="off" />
+        <input id="defq" v-model="input" type="search" class="in" :placeholder="mode === 'like' ? 'lofty, sad, walk' : mode === 'rhyme' ? 'time, night, sea' : mode === 'pattern' ? 's?bl*, *esce, listen' : mode === 'quotes' ? 'sea, moonlight, &quot;to be or not&quot;' : 'walk idly, a young salmon, dread of water'" autocomplete="off" />
         <button type="submit" class="btn go">Search</button>
       </div>
       <p v-if="mode === 'quotes' && data?.author" class="m">Only quotations from <NuxtLink :to="`/author/${data.author.key}`" class="x">{{ data.author.name }}</NuxtLink>. <NuxtLink :to="{ path: '/search', query: { q, in: 'quotes' } }" class="x">Search every author</NuxtLink></p>
@@ -84,9 +86,10 @@ useHead({ script: [ldScript(webPageLd({ type: "SearchResultsPage", url: `${confi
       <p class="m">
         <template v-if="mode === 'like'">The words the dictionary lists as synonyms of this one, and the entries that list it.</template>
         <template v-else-if="mode === 'rhyme'">Words in this dictionary that rhyme in modern American pronunciation (the <NuxtLink to="/about#sounds" class="x">CMU</NuxtLink> pronouncing dictionary). For a word it lacks, words spelled alike from the stressed vowel on, which may not rhyme.</template>
+        <template v-else-if="mode === 'pattern'"><b>?</b> stands for one letter and <b>*</b> for any number: <i>s?bl*</i> finds <i>sable</i> and <i>sublime</i>, <i>*esce</i> finds <i>coalesce</i>. Letters with neither are rearranged: <i>listen</i> finds <i>silent</i> and <i>tinsel</i>. Headwords and variant spellings, accents ignored.</template>
         <template v-else-if="mode === 'quotes'">The 41,000 quotations the dictionary uses to show words in use, from Shakespeare, Milton, the Bible and 2,000 more. A few quotations are not recognised as such and are not searched.</template>
         <template v-else>Matches the words in the 1913 definitions (stemmed, so <i>walking</i> finds <i>walk</i>), not meanings: try the dictionary's own phrasing. Put a phrase in "double quotes".</template>
-        <template v-if="mode !== 'quotes'">Rhythm comes from the dictionary's stress marks.</template>
+        <template v-if="mode !== 'quotes'">{{ " " }}Rhythm comes from the dictionary's stress marks.</template>
       </p>
     </form>
 
@@ -101,6 +104,11 @@ useHead({ script: [ldScript(webPageLd({ type: "SearchResultsPage", url: `${confi
           <template v-else-if="data.rhyme">{{ data.total.toLocaleString("en-US") }} {{ data.total === 1 ? "rhyme" : "rhymes" }} for <NuxtLink :to="entryPath(data.rhyme.slug)" class="x">{{ data.rhyme.headword }}</NuxtLink>{{ rhythmText }}.</template>
           <template v-else>“{{ rhyme }}” is not in this dictionary.</template>
         </template>
+        <template v-else-if="pattern">
+          <template v-if="!data.pattern">“{{ pattern }}” is too short a pattern: give at least two letters or <b>?</b> marks.</template>
+          <template v-else-if="data.pattern.kind === 'anagram'">{{ data.total.toLocaleString("en-US") }} {{ data.total === 1 ? "word is" : "words are" }} made of the letters of “{{ data.pattern.shown }}”{{ rhythmText }}<span v-if="!data.total">. Add <b>?</b> or <b>*</b> for a pattern</span>.</template>
+          <template v-else>{{ data.total.toLocaleString("en-US") }} {{ data.total === 1 ? "word matches" : "words match" }} “{{ data.pattern.shown }}”{{ rhythmText }}, shortest first.</template>
+        </template>
         <template v-else-if="like">
           <template v-if="data.like">{{ data.total.toLocaleString("en-US") }} {{ data.total === 1 ? "synonym" : "synonyms" }} of <NuxtLink :to="entryPath(data.like.slug)" class="x">{{ data.like.headword }}</NuxtLink>{{ rhythmText }}.</template>
           <template v-else>“{{ like }}” is not in this dictionary.</template>
@@ -109,6 +117,11 @@ useHead({ script: [ldScript(webPageLd({ type: "SearchResultsPage", url: `${confi
           {{ data.total.toLocaleString("en-US") }} {{ data.total === 1 ? "entry" : "entries" }}
           {{ data.broadened ? "contain any of" : "contain" }} “{{ q }}”{{ rhythmText }}<span v-if="data.broadened"> (none contain every word)</span>.
           <NuxtLink v-if="!rhythmText" :to="`/cards?deck=${encodeURIComponent(`q:${q}`)}`" class="x">Make a card deck of these</NuxtLink>
+          <span v-if="data.widened?.length" class="wide">
+            Few entries use those very words, so the dictionary's own synonyms were tried too:
+            <template v-for="(w, i) in data.widened" :key="w.word"><span v-if="i">; </span><i>{{ w.word }}</i> as {{ w.also.join(", ") }}</template>.
+            Entries with your words as typed come first.
+          </span>
         </template>
         <template v-else>No definition contains “{{ q }}”{{ rhythmText }}. Try other words, fewer, or another rhythm.</template>
       </p>
@@ -170,4 +183,5 @@ useHead({ script: [ldScript(webPageLd({ type: "SearchResultsPage", url: `${confi
 .snip { margin: 4px 0 0; font-size: 17px; line-height: 1.5; }
 @media (max-width: 560px) { .hits { padding-left: 28px; } }
 .pager { display: flex; align-items: center; gap: 24px; margin-top: 24px; }
+.wide { display: block; margin-top: 6px; font-size: 15px; color: var(--mu); }
 </style>

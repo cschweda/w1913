@@ -35,6 +35,7 @@ onBeforeUnmount(() => { document.removeEventListener("click", outside); document
     <nav id="site-sections" aria-label="Sections" :class="['sections', { open }]">
       <NuxtLink to="/search" class="t" active-class="on">Search</NuxtLink>
       <NuxtLink to="/label" class="t" active-class="on">Labels</NuxtLink>
+      <NuxtLink to="/origins" class="t" active-class="on">Origins</NuxtLink>
       <NuxtLink to="/author" class="t" active-class="on">Authors</NuxtLink>
       <NuxtLink to="/check" class="t" active-class="on">Check</NuxtLink>
       <NuxtLink to="/cards" class="t" active-class="on">Cards</NuxtLink>

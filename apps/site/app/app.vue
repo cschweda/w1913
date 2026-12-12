@@ -29,9 +29,10 @@ useSeoMeta({
 </script>
 
 <template>
-  <UApp :tooltip="{ delayDuration: 300 }">
-    <NuxtLayout>
-      <NuxtPage />
-    </NuxtLayout>
-  </UApp>
+  <!-- No <UApp>: the site uses one Nuxt UI component (the lookup combobox),
+       which needs none of its toast, tooltip and overlay providers; leaving
+       the wrapper out keeps their code out of every page (v0.18.0). -->
+  <NuxtLayout>
+    <NuxtPage />
+  </NuxtLayout>
 </template>

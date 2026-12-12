@@ -9,6 +9,7 @@ import { MAX_NAME } from "../../shared/lists";
 
 const { saved, ready, remove, add, clear } = useSaved();
 const { lists, sorted, ready: listsReady, find, create, rename, deleteList, remove: removeFromList, merge } = useLists();
+const { items: review, due: reviewDue, merge: mergeReview } = useReview();
 const route = useRoute();
 const listId = computed(() => (typeof route.query.list === "string" ? route.query.list : ""));
 const current = computed(() => (listId.value ? find(listId.value) : null));
@@ -48,7 +49,7 @@ const confirming = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
 
 function exportFile() {
-  const blob = new Blob([JSON.stringify(toSavedFile(saved.value, new Date(), lists.value), null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify(toSavedFile(saved.value, new Date(), lists.value, review.value), null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = `w1913-saved-${new Date().toISOString().slice(0, 10)}.json`;
@@ -66,6 +67,7 @@ async function importFile(e: Event) {
   add(r.words);
   const added = saved.value.length - before;
   const m = merge(r.lists);
+  mergeReview(r.review);
   const listNote = r.lists.length ? `; ${m.newLists} new ${m.newLists === 1 ? "list" : "lists"} and ${m.newWords} ${m.newWords === 1 ? "word" : "words"} added to lists` : "";
   status.value = `Imported ${added} new saved ${added === 1 ? "word" : "words"}${listNote}${r.skipped ? `; skipped ${r.skipped} that were not saved words` : ""}.`;
   (e.target as HTMLInputElement).value = "";

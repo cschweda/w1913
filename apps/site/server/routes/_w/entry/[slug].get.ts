@@ -48,8 +48,11 @@ export default defineEventHandler((event) => {
   setHeader(event, "cache-control", `public, max-age=${config.cache.entrySeconds}`);
   // Labels here (DESIGN.md §4a modules; data 0.4): every label on the page's senses.
   const labels = db.prepare("SELECT l.code, l.name FROM page_labels pl JOIN labels l ON l.code = pl.code WHERE pl.slug = ? ORDER BY l.kind DESC, l.pages DESC").all(slug) as { code: string; name: string }[];
+  // Origins (v0.18.0): the first language each entry's etymology names.
+  const origins = db.prepare("SELECT o.code, o.name FROM page_origins po JOIN origins o ON o.code = po.code WHERE po.slug = ? ORDER BY o.pages DESC").all(slug) as { code: string; name: string }[];
   return {
     labels,
+    origins,
     // Rhymes (v0.17.0): by sound where CMU has the word, else by spelling (shared/rhymes.ts).
     rhymes: rhymeGroups(db, slug),
     slug: page.slug,

@@ -2,9 +2,13 @@
 // each page's headword and definitions, with Porter stemming. Kept free of
 // Nuxt so the exit test can run it against the database directly.
 import type Database from "better-sqlite3";
+import { foldForCompare } from "./fold.ts";
+import { lookupWith } from "./inflect.ts";
+import { parsePattern, searchPattern, type Pattern } from "./pattern.ts";
 
 export interface Hit { slug: string; headword: string; pos: string | null; snippet: string; marked: string | null }
-export interface Results { query: string; total: number; hits: Hit[]; broadened: boolean }
+/** `widened`: the search also matched the dictionary's own synonyms of these query words (v0.18.0). */
+export interface Results { query: string; total: number; hits: Hit[]; broadened: boolean; widened?: { word: string; also: string[] }[] }
 
 /**
  * Rhythm (DESIGN.md §4, "I need a word with this rhythm"; data 0.5): a page
@@ -14,7 +18,7 @@ export interface Results { query: string; total: number; hits: Hit[]; broadened:
 export interface Rhythm { syllables?: number | null; stress?: number | null }
 
 /** SQL for the rhythm filter on a page slug column, and its parameters. */
-function rhythmSql(col: string, r: Rhythm): { sql: string; args: number[] } {
+export function rhythmSql(col: string, r: Rhythm): { sql: string; args: number[] } {
   if (!r.syllables && !r.stress) return { sql: "", args: [] };
   const conds: string[] = [];
   const args: number[] = [];
@@ -50,10 +54,10 @@ export const STOPWORDS = new Set("a an the of to in on at by for from with and o
 /**
  * Rule: the query's words (letters, digits, apostrophes) are each quoted, so
  * no FTS syntax can be injected, and all must match (AND). A phrase in double
- * quotes stays a phrase. When nothing matches every word, any word may match
- * (OR), and the results say so. Function words (STOPWORDS) outside quotes
- * are dropped, unless the query is nothing but function words. Ranked by bm25 with the headword weighted 8
- * to 1 against the definitions.
+ * quotes stays a phrase. Function words (STOPWORDS) outside quotes are
+ * dropped, unless the query is nothing but function words. searchDefinitions
+ * says what happens when few or no entries match every word, and how the
+ * results are ranked.
  */
 export function toFtsQuery(q: string, mode: "all" | "any"): string | null {
   const phrases = [...q.matchAll(/"([^"]+)"/g)].map((m) => m[1]!.match(/[\p{L}\p{N}']+/gu)?.join(" ")).filter(Boolean) as string[];
@@ -78,26 +82,125 @@ export function snippetHtml(raw: string): string {
     .replaceAll(CLOSE, "</mark>");
 }
 
+/** A query that finds fewer entries than this is widened with synonyms. */
+export const WIDEN_BELOW = 10;
+/** At most this many synonyms stand in for one query word. */
+const WIDEN_PER_WORD = 8;
+
+/**
+ * The dictionary's own synonyms of a query word (v0.18.0): the word is
+ * resolved as a lookup is (exact, a listed inflection, or a stem: "heights"
+ * is height), then the single words its entries list under Syn. come first,
+ * and after them the entries whose Syn. lists name it, in dictionary order.
+ */
+export function synonymWords(db: Database.Database, word: string, max = WIDEN_PER_WORD): string[] {
+  const exact = (w: string) => {
+    const f = foldForCompare(w);
+    return f ? ((db.prepare("SELECT slug FROM forms WHERE fold = ? AND form NOT LIKE '%-' AND form NOT LIKE '-%' ORDER BY (kind = 'inflection'), ord LIMIT 1").get(f) as { slug: string } | undefined)?.slug ?? null) : null;
+  };
+  const found = lookupWith(word, exact, foldForCompare);
+  if (!found) return [];
+  const rows = db
+    .prepare(
+      `SELECT p.headword FROM (
+         SELECT slug, 0 AS way, from_ord AS o FROM syn_listed WHERE from_slug = ?
+         UNION ALL SELECT from_slug, 1, from_ord FROM syn_listed WHERE slug = ?
+       ) s JOIN pages p ON p.slug = s.slug WHERE s.slug != ? ORDER BY s.way, p.rank`,
+    )
+    .all(found.slug, found.slug, found.slug) as { headword: string }[];
+  const out: string[] = [];
+  const self = foldForCompare(word);
+  for (const r of rows) {
+    const w = r.headword.toLowerCase();
+    if (!/^[\p{L}]+$/u.test(w) || foldForCompare(w) === self || out.includes(w)) continue;
+    out.push(w);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/**
+ * The widened query: every phrase as it is, and each content word as a group
+ * of itself or one of its synonyms, all groups required. Null when no word
+ * has a synonym (the widened query would be the plain one).
+ */
+export function toWidenedQuery(db: Database.Database, q: string): { fts: string; senseFts: string; widened: { word: string; also: string[] }[] } | null {
+  const phrases = [...q.matchAll(/"([^"]+)"/g)].map((m) => m[1]!.match(/[\p{L}\p{N}']+/gu)?.join(" ")).filter(Boolean) as string[];
+  const words = (q.replace(/"[^"]*"/g, " ").match(/[\p{L}\p{N}']+/gu) ?? []).filter((w) => !STOPWORDS.has(w.toLowerCase())).slice(0, 8);
+  const widened: { word: string; also: string[] }[] = [];
+  const groups = words.map((w) => {
+    const also = synonymWords(db, w);
+    if (also.length) widened.push({ word: w.toLowerCase(), also });
+    return `(${[w.replace(/'/g, ""), ...also].map((x) => `"${x}"`).join(" OR ")})`;
+  });
+  if (!widened.length) return null;
+  // For the sense index (no word positions): a phrase is read as its words.
+  const phraseWords = phrases.flatMap((p) => p.split(" ")).map((w) => `"${w}"`);
+  return { fts: [...phrases.map((p) => `"${p}"`), ...groups].join(" AND "), senseFts: [...phraseWords, ...groups].join(" AND "), widened };
+}
+
+/**
+ * Rule (v0.18.0 adds the middle step): every word must match (AND). When
+ * that finds fewer than WIDEN_BELOW entries, each word may also be matched
+ * by one of the dictionary's own synonyms for it; entries matching the words
+ * as typed still come first, and the results name the synonyms used. When
+ * even that finds nothing, any word may match (OR).
+ */
 export function searchDefinitions(db: Database.Database, q: string, limit = 20, offset = 0, rhythm: Rhythm = {}): Results {
   const f = rhythmSql("f.slug", rhythm);
-  const run = (mode: "all" | "any") => {
-    const fts = toFtsQuery(q, mode);
-    if (!fts) return { total: 0, hits: [] as Hit[] };
+  const exact = toFtsQuery(q, "all");
+  /**
+   * Pages matching `fts`, best first: those with every word as typed inside
+   * one definition, then those with every word as typed somewhere on the
+   * page, then (for a widened search) those with a word or synonym for each
+   * inside one definition, then the rest, each by bm25 with the headword
+   * weighted 8 to 1.
+   */
+  const run = (fts: string | null, wideSense: string | null = null) => {
+    if (!fts || !exact) return { total: 0, hits: [] as Hit[] };
     const total = (db.prepare(`SELECT count(*) AS n FROM fts_defs f WHERE fts_defs MATCH ?${f.sql}`).get(fts, ...f.args) as { n: number }).n;
+    if (!total) return { total, hits: [] as Hit[] };
     const rows = db
       .prepare(
         `SELECT f.slug, p.headword, (SELECT pos FROM entries e WHERE e.slug = f.slug ORDER BY ord LIMIT 1) AS pos,
                 (SELECT headword_marked FROM entries e WHERE e.slug = f.slug ORDER BY ord LIMIT 1) AS marked,
                 snippet(fts_defs, 2, '${OPEN}', '${CLOSE}', '…', 18) AS snip
          FROM fts_defs f JOIN pages p ON p.slug = f.slug
-         WHERE fts_defs MATCH ?${f.sql} ORDER BY bm25(fts_defs, 0, 8.0, 1.0) LIMIT ? OFFSET ?`,
+         WHERE fts_defs MATCH ?${f.sql}
+         ORDER BY (f.slug IN (SELECT slug FROM fts_senses WHERE fts_senses MATCH ?)) DESC,
+                  (f.rowid IN (SELECT rowid FROM fts_defs WHERE fts_defs MATCH ?)) DESC,
+                  (f.slug IN (SELECT slug FROM fts_senses WHERE fts_senses MATCH ?)) DESC,
+                  bm25(fts_defs, 0, 8.0, 1.0) LIMIT ? OFFSET ?`,
       )
-      .all(fts, ...f.args, limit, offset) as { slug: string; headword: string; pos: string | null; marked: string | null; snip: string }[];
+      .all(fts, ...f.args, senseQuery(q) ?? exact, exact, wideSense ?? senseQuery(q) ?? exact, limit, offset) as { slug: string; headword: string; pos: string | null; marked: string | null; snip: string }[];
     return { total, hits: rows.map((r) => ({ slug: r.slug, headword: r.headword, pos: r.pos, marked: r.marked, snippet: snippetHtml(r.snip) })) };
   };
-  const all = run("all");
-  if (all.total > 0 || !q.trim()) return { query: q, ...all, broadened: false };
-  return { query: q, ...run("any"), broadened: true };
+  const all = run(exact);
+  if (all.total >= WIDEN_BELOW || !q.trim()) return { query: q, ...all, broadened: false };
+  const wide = toWidenedQuery(db, q);
+  if (wide) {
+    const w = run(wide.fts, wide.senseFts);
+    if (w.total > all.total) return { query: q, ...w, broadened: false, widened: wide.widened };
+  }
+  if (all.total > 0) return { query: q, ...all, broadened: false };
+  return { query: q, ...run(toFtsQuery(q, "any")), broadened: true };
+}
+
+/**
+ * The query for the sense index: as toFtsQuery(q, "all"), but a quoted
+ * phrase is read as its words (the sense index keeps no word positions, to
+ * stay small), so every word must still fall inside one definition.
+ */
+export function senseQuery(q: string): string | null {
+  return toFtsQuery(q.replace(/"/g, " "), "all");
+}
+
+/** Pattern search (v0.18.0; shared/pattern.ts): "s?bl*" or the anagrams of "listen", filtered by rhythm. */
+export function patternResults(db: Database.Database, q: string, r: Rhythm, limit = 30, offset = 0): Results & { pattern: Pattern | null } {
+  const p = parsePattern(q);
+  if (!p) return { query: q, total: 0, hits: [], broadened: false, pattern: null };
+  const { total, rows } = searchPattern(db, p, limit, offset, rhythmSql("m.slug", r));
+  return { query: q, total, broadened: false, pattern: p, hits: rows.map((x) => ({ slug: x.slug, headword: x.headword, pos: x.pos, marked: x.marked, snippet: snippetHtml(x.first_sense) })) };
 }
 
 export interface QuoteHit { slug: string; headword: string; anchor: string; sense: number | null; author: string; authorKey: string; authorName: string; ref: string | null; snippet: string }

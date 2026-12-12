@@ -1,8 +1,8 @@
 // Definition search and the rhythm filter:
 // /_w/search?q=...&syl=2&stress=1&page=N, ?like=lofty for synonyms of a word,
-// or ?rhyme=time for its rhymes (v0.17.0).
+// ?rhyme=time for its rhymes (v0.17.0), or ?pattern=s?bl* for words by their letters (v0.18.0).
 import config from "../../../../../w1913.config.ts";
-import { rhymesOf, searchDefinitions, searchQuotes, synonymsOf } from "../../../shared/search";
+import { patternResults, rhymesOf, searchDefinitions, searchQuotes, synonymsOf } from "../../../shared/search";
 import { lookupWord } from "../../utils/lookup";
 
 const int = (v: unknown, max: number) => { const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= max ? n : null; };
@@ -21,6 +21,9 @@ export default defineEventHandler((event) => {
     const author = authorKey ? (useDb().prepare("SELECT key, name FROM authors WHERE key = ?").get(authorKey) as { key: string; name: string } | undefined) ?? null : null;
     return { ...searchQuotes(useDb(), q, per, (page - 1) * per, author?.key ?? ""), page, per, like: null, author };
   }
+  // Pattern search (v0.18.0): ?pattern=s?bl* or the anagrams of ?pattern=listen.
+  const pattern = String(query.pattern ?? "").slice(0, 40).trim();
+  if (pattern) return { ...patternResults(useDb(), pattern, rhythm, per, (page - 1) * per), page, per, like: null };
   if (rhyme) {
     const found = lookupWord(rhyme);
     if (!found) return { query: rhyme, total: 0, hits: [], broadened: false, page, per, like: null, rhyme: null, kind: null };

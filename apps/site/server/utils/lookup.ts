@@ -1,6 +1,6 @@
 // Lookups shared by the entry, suggest and exists routes.
 import config from "../../../../w1913.config.ts";
-import { foldForCompare } from "../../shared/fold.ts";
+import { foldForCompare, slugify } from "../../shared/fold.ts";
 import { lookupWith } from "../../shared/inflect.ts";
 
 export interface Suggestion { form: string; slug: string; anchor?: string }
@@ -64,6 +64,16 @@ export function stemSlug(word: string): string | null {
     .prepare("SELECT slug FROM forms WHERE fold = ? AND form NOT LIKE '%-' AND form NOT LIKE '-%' ORDER BY (kind = 'inflection'), ord LIMIT 1")
     .get(f) as { slug: string } | undefined;
   return row?.slug ?? null;
+}
+
+/**
+ * Rule (the Look up button, Enter, and /w/go): the page for free text is the
+ * word itself or the entry it is a form of, else the first suggestion for
+ * it, else its own slug (whose page then says it is not in the dictionary
+ * and offers "did you mean").
+ */
+export function closestSlug(q: string): string {
+  return lookupWord(q)?.slug ?? suggest(q, 1)[0]?.slug ?? slugify(q);
 }
 
 function editDistance(a: string, b: string, max: number): number {

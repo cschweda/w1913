@@ -3,7 +3,7 @@
 // first in the DOM; the rail (on this page, neighbors) follows it and is
 // moved to the left on wide screens with CSS only.
 import config from "../../../../w1913.config";
-import { entryPath, RESERVED, slugify } from "../../shared/fold";
+import { entryPath, FILE_LIKE, RESERVED, slugify } from "../../shared/fold";
 import { abbreviationsIn } from "../../shared/abbreviations";
 import { prosodyOf } from "../../shared/prosody";
 import { definedTermLd, ldScript } from "../../shared/structured";
@@ -14,6 +14,7 @@ interface Entry {
 }
 interface Page {
   labels: { code: string; name: string }[];
+  origins?: { code: string; name: string }[];
   slug: string; headword: string; entries: Entry[];
   neighbors: { slug: string; headword: string; current: boolean }[];
   backlinks: { slug: string; headword: string }[];
@@ -24,6 +25,12 @@ interface Page {
 
 const props = defineProps<{ slug: string; reservedRoute: boolean }>();
 
+// A request for a file the site does not have (/apple-touch-icon-precomposed.png,
+// /wp-login.php) is not a word: answer 404 at once, without the redirect to a
+// slug that a real word with stray punctuation gets.
+if (FILE_LIKE.test(props.slug)) {
+  throw createError({ statusCode: 404, statusMessage: "Not found", data: { word: "", suggestions: [] } });
+}
 // Canonical addresses: lower-case slugs; reserved words live under /w/.
 const canonical = slugify(decodeURIComponent(props.slug));
 const isReserved = RESERVED.has(canonical);
@@ -33,8 +40,16 @@ if (canonical && (canonical !== props.slug || isReserved !== props.reservedRoute
 
 const route = useRoute();
 const { data, error } = await useFetch<Page | { formOf: string; anchor?: string }>(`/_w/entry/${encodeURIComponent(canonical)}`, { key: `entry-${canonical}` });
+// No answer at all (not a 404: no connection, on a device that keeps the
+// dictionary): error.vue shows the word from the saved copy.
+// ofetch words a request that got no response "<no response>"; a server's own error has a status line there.
+if (import.meta.client && error.value && /<no response>/.test(error.value.message ?? "")) {
+  throw createError({ statusCode: 503, statusMessage: "Offline", fatal: true, data: { word: canonical, suggestions: [], offline: true } });
+}
 if (error.value || !data.value) {
+  // fatal: when this happens on a link followed inside the site (not a fresh page load), show the error page too.
   throw createError({
+    fatal: true,
     statusCode: error.value?.statusCode ?? 404,
     statusMessage: error.value?.statusMessage ?? "Not in this dictionary",
     data: (error.value?.data as { data?: unknown } | undefined)?.data ?? { word: canonical, suggestions: [] },
@@ -105,12 +120,22 @@ const firstText = computed(() =>
   (page.entries[0]?.body_html ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 155),
 );
 const url = `${config.site.url}${entryPath(page.slug)}`;
+// "Report a typo": a new GitHub issue, already titled and pointing at this entry (corrections.json's review rule is in packages/data/src/corrections/README.md).
+const typoUrl = `${config.site.repo}/issues/new?${new URLSearchParams({
+  title: `Typo in “${page.headword}”`,
+  labels: "typo",
+  body: `Entry: ${url}\n\nThe text as it reads now:\n\n\nWhat it should say:\n\n\nHow you know (a page scan, another edition), if you can say:\n`,
+}).toString()}`;
 useSeoMeta({
   title: page.headword,
   description: () => `${page.headword}: ${firstText.value}`,
   ogTitle: `${page.headword} · ${config.site.name}`,
   ogDescription: () => firstText.value,
   ogUrl: url,
+  // The word's own share image (server/routes/og/[file].get.ts, v0.18.0).
+  ogImage: `${config.site.url}/og/${page.slug}.png`,
+  ogImageAlt: () => `${page.headword}: ${firstText.value}`,
+  twitterImage: `${config.site.url}/og/${page.slug}.png`,
 });
 const description = computed(() => `${page.headword}: ${firstText.value}`);
 useSeoMeta({ twitterDescription: () => firstText.value, twitterTitle: `${page.headword} · ${config.site.name}` });
@@ -139,6 +164,10 @@ useHead({
           <span class="cap">Labels here</span>
           <NuxtLink v-for="l in page.labels" :key="l.code" :to="`/label/${l.code}`" class="chip">{{ l.name }}</NuxtLink>
         </p>
+        <p v-if="page.origins?.length" class="m here">
+          <span class="cap">From</span>
+          <NuxtLink v-for="o in page.origins" :key="o.code" :to="`/origins/${o.code}`" class="chip">{{ o.name }}</NuxtLink>
+        </p>
         <p v-if="page.entries.length > 1" class="m count">{{ page.entries.length }} entries</p>
         <section v-for="e in page.entries" :id="e.anchor" :key="e.id" class="sec" :aria-labelledby="`${e.anchor}-h`">
           <h2 :id="`${e.anchor}-h`" class="hh" :style="fit(shownMarked(e.headword_marked, e.headword))">
@@ -147,7 +176,8 @@ useHead({
             <abbr v-if="e.pos" :title="e.pos_title ?? undefined">{{ e.pos }}</abbr>
           </h2>
           <p v-if="prosody[e.id]" class="pros">
-            <span aria-hidden="true" class="syls">
+            <!-- A one-syllable word has nothing to divide: the diagram would only repeat the headword. -->
+            <span v-if="prosody[e.id]!.syllables.length > 1" aria-hidden="true" class="syls">
               <template v-for="(s, i) in prosody[e.id]!.syllables" :key="i"><span v-if="i" class="dot">·</span><span :class="['syl', `s${s.stress}`]">{{ s.text }}</span></template>
             </span>
             <span class="pros-text">{{ prosody[e.id]!.summary }}</span>
@@ -221,6 +251,10 @@ useHead({
             <div v-for="a in abbreviations" :key="a.abbr"><dt>{{ a.abbr }}</dt><dd>{{ a.meaning }}</dd></div>
           </dl>
         </section>
+        <p class="m typo">
+          Seen a typo? The text comes from a 1996 transcription and has some.
+          <a :href="typoUrl" class="x">Report it</a>: a correction is made once it has been checked against a scan of the printed page.
+        </p>
       </article>
       <EntryRail class="side" :sections="sections" :neighbors="page.neighbors" />
     </div>
@@ -232,6 +266,8 @@ useHead({
 .tools :deep(.say) { margin: 0; }
 .here { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; margin-top: 16px; }
 .here .cap { margin-right: 10px; }
+.here + .here { margin-top: 6px; }
+.typo { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--ln); font-size: 14px; }
 .from { margin: 12px 0 0; font-size: 18px; color: var(--mu); }
 .from b { color: var(--fg); }
 .lookup { margin: 0 0 40px; }
@@ -273,4 +309,19 @@ useHead({
 .key dt { font-weight: 700; min-width: 56px; }
 .key dd { margin: 0; color: var(--mu); }
 .elsewhere { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--ln); }
+/* Phones: the first sense should be on the first screen. The lookup bar, the
+   headword, the accent bar and the tools are tightened, and the tools share
+   one row (Say it, Save, Lists, Copy). */
+@media (max-width: 560px) {
+  .cols { margin-top: 16px; }
+  .lookup { margin-bottom: 20px; }
+  .hw { font-size: min(44px, calc(100cqi / (var(--n, 8) * 0.62))); }
+  .bar { height: 6px; margin: 14px 0 12px; }
+  .tools { gap: 6px; margin-bottom: 8px; }
+  .tools :deep(.btn) { padding: 0 8px; gap: 5px; font-size: 13px; }
+  .tools :deep(.sayb) { font-size: 13px; }
+  .tools :deep(.say) { gap: 0; }
+  .entry > .sec:first-of-type { margin-top: 16px; padding-top: 16px; }
+  .hh { font-size: min(26px, calc(100cqi / (var(--n, 8) * 0.6))); }
+}
 </style>

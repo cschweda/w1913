@@ -2,7 +2,7 @@
 // One-step lookup (DESIGN.md §4): a combobox over headwords and variants.
 // "/" or Cmd/Ctrl-K focuses it. Enter on free text goes to the closest page.
 import config from "../../../../w1913.config";
-import { entryPath } from "../../shared/fold";
+import { entryPath, slugify } from "../../shared/fold";
 
 interface Item { label: string; slug: string; anchor?: string }
 
@@ -28,6 +28,10 @@ async function fetchSuggestions(q: string) {
   try {
     const rows = await $fetch<{ form: string; slug: string; anchor?: string }[]>("/_w/suggest", { query: { q } });
     if (mine === seq) items.value = rows.map((r) => ({ label: r.form, slug: r.slug, anchor: r.anchor }));
+  } catch {
+    // No connection: headwords from the copy saved on this device, if there is one (useOffline.ts).
+    const rows = await shardLookup().suggest(q, config.features.suggestions).catch(() => []);
+    if (mine === seq) items.value = rows.map((r) => ({ label: r.headword, slug: r.slug }));
   } finally {
     if (mine === seq) loading.value = false;
   }
@@ -46,7 +50,17 @@ async function freeText(q: string) {
   if (!text) return;
   term.value = "";
   items.value = [];
-  await navigateTo({ path: "/w/go", query: { q: text } }, { external: false });
+  // The server says which page is closest (/_w/go). Fixed in v0.18.0: this
+  // used to follow /w/go inside the site, which the router reads as the
+  // entry for "go", so Enter and the Look up button opened "Go".
+  // With no connection, the word's own address; the saved copy resolves it.
+  let path = entryPath(slugify(text) || "a");
+  try {
+    path = (await $fetch<{ path: string }>("/_w/go", { query: { q: text } })).path;
+  } catch {
+    // Keep the word's own address.
+  }
+  await navigateTo(path);
 }
 
 async function clear() {
@@ -127,7 +141,19 @@ const itemClass = computed(() => (props.size === "hero" ? "rounded-none text-xl 
 .is-hero .clear, .is-hero .go { min-height: 60px; padding: 0 26px; font-size: 20px; }
 .ask { margin: 0 0 8px; font-size: clamp(24px, 3.4vw, 40px); font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
 .hint.big { margin-top: 14px; font-size: 17px; }
-@media (max-width: 560px) { .row { flex-wrap: wrap; } .field { flex-basis: 100%; } }
+@media (max-width: 560px) { .row { flex-wrap: wrap; } .is-hero .field { flex-basis: 100%; } }
+/* On a phone the bar is one compact row (field and button side by side), so
+   the entry below starts sooner; Clear, when there is text, wraps under it. */
+@media (max-width: 560px) {
+  .is-bar .row { gap: 10px; }
+  .is-bar .row { flex-wrap: nowrap; }
+  .is-bar .field { flex: 1 1 0; width: 0; }
+  .is-bar .clear { padding: 0 10px; }
+  .is-bar :deep(input) { height: 48px; font-size: 20px; }
+  .is-bar .go { padding: 0 12px; }
+}
+/* The keyboard hint is for keyboards: not shown where there is no hover (touch screens) or on a phone-width screen. */
+@media (hover: none), (max-width: 560px) { .is-bar .hint { display: none; } }
 .box :deep(input) { width: 100%; }
 .is-bar { max-width: 860px; }
 .is-hero :deep(input) { height: auto; padding-top: 4px; padding-bottom: 8px; font-size: clamp(40px, 8vw, 104px); font-weight: 700; letter-spacing: -.045em; line-height: 1.05; }

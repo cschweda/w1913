@@ -36,6 +36,17 @@ export default defineEventHandler((event) => {
       .all(code, n) as Row[];
     return rows.sort(() => Math.random() - 0.5).map(toCard);
   }
+  // By origin (v0.18.0): random pages whose etymology names this language first.
+  if (deck.startsWith("origin:")) {
+    const rows = db
+      .prepare(
+        `SELECT ${COLS} FROM entries e WHERE e.ord IN (
+           SELECT (SELECT ord FROM entries x WHERE x.slug = po.slug ORDER BY x.card_ok DESC, x.ord LIMIT 1)
+           FROM page_origins po WHERE po.code = ? ORDER BY random() LIMIT ?)`,
+      )
+      .all(deck.slice(7), n) as Row[];
+    return rows.sort(() => Math.random() - 0.5).map(toCard);
+  }
   // By author (data 0.6): random entries the author is quoted in, each card showing that author's quotation.
   if (deck.startsWith("author:")) {
     const key = deck.slice(7);

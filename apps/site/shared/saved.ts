@@ -2,10 +2,11 @@
 // and imported as a small JSON file. Pure functions, so the rules are tested.
 
 import { readLists, type NamedList } from "./lists.ts";
+import { readReview, type ReviewItem } from "./review.ts";
 
 export interface SavedWord { slug: string; headword: string; saved: string }
-/** Version 2 (v0.15.0) adds named lists; version 1 files have only words. */
-export interface SavedFile { format: "w1913-saved"; version: 1 | 2; exported: string; words: SavedWord[]; lists?: NamedList[] }
+/** Version 2 (v0.15.0) adds named lists; version 3 (v0.18.0) the review schedule; version 1 files have only words. */
+export interface SavedFile { format: "w1913-saved"; version: 1 | 2 | 3; exported: string; words: SavedWord[]; lists?: NamedList[]; review?: ReviewItem[] }
 
 /** At most this many saved words; the oldest beyond it are dropped. */
 export const MAX_SAVED = 5000;
@@ -27,16 +28,17 @@ export function mergeSaved(a: SavedWord[], b: SavedWord[]): SavedWord[] {
   return [...by.values()].sort((x, y) => Date.parse(y.saved) - Date.parse(x.saved)).slice(0, MAX_SAVED);
 }
 
-export function toSavedFile(words: SavedWord[], now = new Date(), lists: NamedList[] = []): SavedFile {
-  return { format: "w1913-saved", version: 2, exported: now.toISOString(), words, lists };
+export function toSavedFile(words: SavedWord[], now = new Date(), lists: NamedList[] = [], review: ReviewItem[] = []): SavedFile {
+  return { format: "w1913-saved", version: 3, exported: now.toISOString(), words, lists, review };
 }
 
 /**
  * Rule: an import is a W1913 saved-words file (or a bare array of words);
  * entries that are not valid saved words are skipped and counted. A version 2
- * file also carries named lists (read leniently, as stored ones are).
+ * file also carries named lists, and a version 3 file the review schedule
+ * (both read leniently, as stored ones are).
  */
-export function parseSavedFile(text: string): { words: SavedWord[]; skipped: number; lists: NamedList[] } | { error: string } {
+export function parseSavedFile(text: string): { words: SavedWord[]; skipped: number; lists: NamedList[]; review: ReviewItem[] } | { error: string } {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -47,5 +49,6 @@ export function parseSavedFile(text: string): { words: SavedWord[]; skipped: num
   if (!Array.isArray(list)) return { error: "That is not a W1913 saved-words file." };
   const words = list.filter(isSavedWord).map((w) => ({ slug: w.slug, headword: w.headword, saved: new Date(w.saved).toISOString() }));
   const lists = Array.isArray(data) ? [] : readLists((data as SavedFile).lists);
-  return { words, skipped: list.length - words.length, lists };
+  const review = Array.isArray(data) ? [] : readReview((data as SavedFile).review);
+  return { words, skipped: list.length - words.length, lists, review };
 }

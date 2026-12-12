@@ -42,7 +42,7 @@ async function copy() {
   <span class="cite">
     <button type="button" class="btn" @click="copy">
       <svg class="ic" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 11h5v8H3v-6c0-4 2-6 5-7M15 11h5v8h-6v-6c0-4 2-6 5-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
-      Copy with citation
+      <span>Copy<span class="long"> with citation</span></span>
     </button>
     <span class="vh" role="status">{{ status }}</span>
   </span>
@@ -52,4 +52,6 @@ async function copy() {
 .cite { display: inline-flex; }
 .btn { display: inline-flex; align-items: center; gap: 8px; }
 .ic { width: 18px; height: 18px; }
+/* On a phone the button shows "Copy"; its full name stays for screen readers. */
+@media (max-width: 560px) { .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 </style>

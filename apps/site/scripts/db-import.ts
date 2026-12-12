@@ -23,6 +23,9 @@ import { agreeing, parseCmu, respell } from "../shared/sounds.ts";
 import { soundKey, spellingKey } from "../shared/rhymes.ts";
 import { prosodyOf } from "../shared/prosody.ts";
 import { entryPath } from "../shared/fold.ts";
+import { ORIGINS, originOf } from "../shared/origins.ts";
+import { anagramKey } from "../shared/pattern.ts";
+import { createHash } from "node:crypto";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "../../..");
@@ -129,8 +132,10 @@ db.exec(`
     anchor TEXT NOT NULL, headword TEXT NOT NULL, headword_marked TEXT, syllables INTEGER, stress TEXT, pos TEXT, pos_title TEXT, sounds TEXT, rhyme_key TEXT, spell_key TEXT, rhyme_syl INTEGER,
     letter TEXT NOT NULL, sense_count INTEGER NOT NULL, meta_html TEXT NOT NULL, body_html TEXT NOT NULL,
     text TEXT NOT NULL, summary TEXT NOT NULL, first_sense TEXT NOT NULL,
-    card_ok INTEGER NOT NULL, card_json TEXT NOT NULL
+    card_ok INTEGER NOT NULL, card_json TEXT NOT NULL, wotd INTEGER
   );
+  CREATE TABLE origins (code TEXT PRIMARY KEY, name TEXT NOT NULL, abbr TEXT NOT NULL, pages INTEGER NOT NULL);
+  CREATE TABLE page_origins (code TEXT NOT NULL, slug TEXT NOT NULL, ord INTEGER NOT NULL);
   CREATE TABLE syn_listed (slug TEXT NOT NULL, from_slug TEXT NOT NULL, from_headword TEXT NOT NULL, from_ord INTEGER NOT NULL);
   CREATE TABLE essays (id INTEGER PRIMARY KEY, from_slug TEXT NOT NULL, from_headword TEXT NOT NULL, from_anchor TEXT NOT NULL,
     from_ord INTEGER NOT NULL, title TEXT NOT NULL, sort_key TEXT NOT NULL, html TEXT NOT NULL);
@@ -141,12 +146,13 @@ db.exec(`
   CREATE TABLE labels (code TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, forms TEXT NOT NULL, pages INTEGER NOT NULL, senses INTEGER NOT NULL);
   CREATE TABLE page_labels (code TEXT NOT NULL, slug TEXT NOT NULL, ord INTEGER NOT NULL);
   CREATE VIRTUAL TABLE fts_defs USING fts5(slug UNINDEXED, headword, defs, tokenize = 'porter unicode61 remove_diacritics 2');
-  CREATE TABLE pages (slug TEXT PRIMARY KEY, headword TEXT NOT NULL, first_ord INTEGER NOT NULL, rank INTEGER NOT NULL, entries INTEGER NOT NULL);
-  CREATE TABLE forms (fold TEXT NOT NULL, form TEXT NOT NULL, slug TEXT NOT NULL, kind TEXT NOT NULL, ord INTEGER NOT NULL);
+  CREATE VIRTUAL TABLE fts_senses USING fts5(slug UNINDEXED, def, detail = 'none', tokenize = 'porter unicode61 remove_diacritics 2');
+  CREATE TABLE pages (slug TEXT PRIMARY KEY, headword TEXT NOT NULL, first_ord INTEGER NOT NULL, rank INTEGER NOT NULL, entries INTEGER NOT NULL, dated TEXT);
+  CREATE TABLE forms (fold TEXT NOT NULL, form TEXT NOT NULL, slug TEXT NOT NULL, kind TEXT NOT NULL, ord INTEGER NOT NULL, akey TEXT);
   CREATE TABLE phrases (fold TEXT NOT NULL, phrase TEXT NOT NULL, slug TEXT NOT NULL, anchor TEXT NOT NULL, ord INTEGER NOT NULL);
   CREATE TABLE backlinks (slug TEXT NOT NULL, from_slug TEXT NOT NULL, from_headword TEXT NOT NULL, from_ord INTEGER NOT NULL);
 `);
-const insEntry = db.prepare(`INSERT INTO entries VALUES (@id,@slug,@ord,@homograph_no,@anchor,@headword,@headword_marked,@syllables,@stress,@pos,@pos_title,@sounds,@rhyme_key,@spell_key,@rhyme_syl,@letter,@sense_count,@meta_html,@body_html,@text,@summary,@first_sense,@card_ok,@card_json)`);
+const insEntry = db.prepare(`INSERT INTO entries VALUES (@id,@slug,@ord,@homograph_no,@anchor,@headword,@headword_marked,@syllables,@stress,@pos,@pos_title,@sounds,@rhyme_key,@spell_key,@rhyme_syl,@letter,@sense_count,@meta_html,@body_html,@text,@summary,@first_sense,@card_ok,@card_json,@wotd)`);
 let cardOk = 0;
 /** Rule (DESIGN.md §4): every sense carries a natural-science subject label. */
 const onlyNaturalScience = (e: Entry) =>
@@ -203,8 +209,31 @@ const insEssayPage = db.prepare(`INSERT INTO essay_pages VALUES (?,?)`);
 /** The first two senses as plain text, for the compare page. */
 const summaryOf = (e: Entry) =>
   e.senses.filter((s) => s.text.trim()).slice(0, 2).map((s, i) => `${s.n ?? i + 1}. ${prose(s.text).replace(/&[a-z#0-9]+;/g, (m) => ({ "&amp;": "&", "&quot;": '"', "&#39;": "'", "&lt;": "<", "&gt;": ">" })[m] ?? m)}`).join("  ").slice(0, 420);
-const insPage = db.prepare(`INSERT INTO pages VALUES (?,?,?,?,?)`);
-const insForm = db.prepare(`INSERT INTO forms VALUES (?,?,?,?,?)`);
+const insPage = db.prepare(`INSERT INTO pages VALUES (?,?,?,?,?,?)`);
+const insForm = db.prepare(`INSERT INTO forms VALUES (?,?,?,?,?,?)`);
+
+// Word of the day (v0.18.0): the entries worth a day each, in a fixed
+// shuffled order (by a hash of the entry id, so the order is the same on
+// every import of the same edition). Rule: a card-worthy entry (not a bare
+// cross-reference, not only natural science) of two or more syllables, a
+// single word, with a quotation short enough to show.
+const wotdRank = new Map<string, number>();
+// Dated words (v0.18.0, the period check): a page is dated when every sense
+// of every one of its entries is labelled obsolete or archaic (on the sense
+// or on the whole entry). A word with one living sense is not dated.
+const DATED = ["obs", "archaic"] as const;
+const datedOf = (list: Entry[]): string | null => {
+  const marks = new Set<string>();
+  for (const e of list) {
+    const numbered = e.labels.senses.length ? e.labels.senses : [[]];
+    for (const ls of numbered) {
+      const hit = DATED.find((c) => ls.includes(c) || e.labels.entry.includes(c));
+      if (!hit) return null;
+      marks.add(hit);
+    }
+  }
+  return marks.has("obs") ? "obs" : marks.has("archaic") ? "archaic" : null;
+};
 const insPhrase = db.prepare(`INSERT INTO phrases VALUES (?,?,?,?,?)`);
 let phraseCount = 0;
 /** Each entry's phrase anchors, per run and phrase, as phrasesHtml gave them (for the lookup build). */
@@ -232,6 +261,12 @@ for (const e of entries) {
   }
 }
 
+{
+  const worthy = entries.filter((e) => isCardOk(senseTexts(e)) && !onlyNaturalScience(e) && (e.prosody?.syllables ?? 0) >= 2 && /^\p{L}+$/u.test(e.headword) && cardQuote(e));
+  const key = (e: Entry) => createHash("sha1").update(e.id).digest("hex");
+  worthy.map((e) => [key(e), e.id] as const).sort((a, b) => (a[0] < b[0] ? -1 : 1)).forEach(([, id], i) => wotdRank.set(id, i));
+}
+
 db.transaction(() => {
   for (const e of entries) {
     const slug = slugOf(e);
@@ -243,6 +278,7 @@ db.transaction(() => {
       sense_count: e.senses.filter((s) => s.n !== null).length,
       meta_html: metaHtml(e, locate), body_html: bodyHtml(e, locate, anchor, unusualFor(e), slug), text: e.text, summary: summaryOf(e), first_sense: firstSenseOf(e),
       card_ok: isCardOk(senseTexts(e)) && !onlyNaturalScience(e) ? (cardOk++, 1) : 0, card_json: JSON.stringify(cardOf(e)),
+      wotd: wotdRank.get(e.id) ?? null,
     });
     // Phrases (data 0.7): each with the anchor bodyHtml gave it (phrasesHtml numbers repeats the same way).
     const usedAnchors = new Set<string>();
@@ -265,14 +301,29 @@ db.transaction(() => {
       const f = foldForCompare(form);
       if (!f || seen.has(f)) continue;
       seen.add(f);
-      insForm.run(f, form, slug, kind, e.ord);
+      insForm.run(f, form, slug, kind, e.ord, kind === "inflection" ? null : anagramKey(f));
       formRows.push({ fold: f, form, slug, kind, ord: e.ord });
     }
   }
   [...pages.entries()]
     .map(([slug, list]) => ({ slug, headword: list[0]!.headword, first: list[0]!.ord, n: list.length }))
     .sort((a, b) => a.first - b.first)
-    .forEach((p, rank) => insPage.run(p.slug, p.headword, p.first, rank, p.n));
+    .forEach((p, rank) => insPage.run(p.slug, p.headword, p.first, rank, p.n, datedOf(pages.get(p.slug)!)));
+
+  // Origins (v0.18.0; shared/origins.ts): per page, the first language each
+  // of its entries' etymologies names; per origin, how many pages.
+  const insPageOrigin = db.prepare("INSERT INTO page_origins VALUES (?,?,?)");
+  const originPages = new Map<string, Set<string>>();
+  for (const e of entries) {
+    const o = originOf(e.etymology?.text);
+    if (!o) continue;
+    const slug = slugOf(e);
+    let set = originPages.get(o.code);
+    if (!set) originPages.set(o.code, (set = new Set()));
+    if (!set.has(slug)) { set.add(slug); insPageOrigin.run(o.code, slug, pages.get(slug)![0]!.ord); }
+  }
+  const insOrigin = db.prepare("INSERT INTO origins VALUES (?,?,?,?)");
+  for (const o of ORIGINS) if (originPages.get(o.code)?.size) insOrigin.run(o.code, o.name, o.abbr, originPages.get(o.code)!.size);
   for (const [to, froms] of backlinks) for (const [from, v] of froms) insBack.run(to, from, v.headword, v.ord);
 
   // Labels (data 0.4): per page, the labels on any of its senses; per label,
@@ -325,6 +376,19 @@ db.transaction(() => {
     insFts.run(slug, list[0]!.headword, defs);
   }
 
+  // Sense search (v0.18.0): one row per sense and sub-sense, the definition
+  // alone (its block quotations and phrases left out). A query whose words
+  // all fall inside one definition ranks above one that finds them scattered
+  // over a page's senses and quotations (shared/search.ts).
+  const insSense = db.prepare("INSERT INTO fts_senses (slug, def) VALUES (?,?)");
+  for (const e of entries) {
+    const slug = slugOf(e);
+    e.senses.forEach((sn, i) => {
+      for (const t of sn.text.trim() ? [defOnly(e, i, null, sn.text)] : []) if (t) insSense.run(slug, t.replace(/\s*\n\s*/g, " "));
+      sn.sub.forEach((x, j) => { const t = defOnly(e, i, j, x.text); if (t) insSense.run(slug, t.replace(/\s*\n\s*/g, " ")); });
+    });
+  }
+
   // Synonyms (data 0.3). "Listed as a synonym under": for each listed word
   // that resolves to a page, the page whose Syn. list names it. Essays: each
   // stored once, and indexed by the page that prints it and the pages of the
@@ -375,9 +439,14 @@ db.exec(`
   CREATE INDEX entries_rhythm ON entries (syllables, stress);
   CREATE INDEX page_labels_code ON page_labels (code, ord);
   CREATE INDEX page_labels_slug ON page_labels (slug);
+  CREATE INDEX page_origins_code ON page_origins (code, ord);
+  CREATE INDEX page_origins_slug ON page_origins (slug);
+  CREATE INDEX forms_akey ON forms (akey);
+  CREATE INDEX entries_wotd ON entries (wotd);
   CREATE INDEX quotes_author ON quotes (author_key, ord);
   CREATE INDEX quotes_slug ON quotes (slug, ord);
   INSERT INTO fts_defs(fts_defs) VALUES ('optimize');
+  INSERT INTO fts_senses(fts_senses) VALUES ('optimize');
   ANALYZE;
 `);
 db.close();

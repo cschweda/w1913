@@ -4,6 +4,8 @@ import config from "../../../../w1913.config";
 const version = useRuntimeConfig().public.version as string;
 const repo = config.site.repo;
 const workshop = config.site.workshop;
+// For a visitor who keeps the dictionary on their device: refresh the saved copy after a release (useOffline.ts). Otherwise it does nothing.
+useOffline();
 </script>
 
 <template>
@@ -18,6 +20,7 @@ const workshop = config.site.workshop;
         <a :href="`${repo}/blob/main/CHANGELOG.md`" class="t">W1913 v{{ version }}</a>
         <NuxtLink to="/about" class="t">About</NuxtLink>
         <NuxtLink to="/saved" class="t">Saved words and lists</NuxtLink>
+        <NuxtLink to="/about#offline" class="t">Use it offline</NuxtLink>
         <a :href="repo" class="t">Source on GitHub</a>
         <a :href="workshop.url" class="t">{{ workshop.name }}</a>
       </nav>

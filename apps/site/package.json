@@ -15,12 +15,13 @@
   },
   "dependencies": {
     "@nuxt/ui": "^4.13.1",
+    "@resvg/resvg-js": "^2.6.2",
     "better-sqlite3": "^13.2.0",
-    "nuxt": "^4.7.0"
+    "nuxt": "^4.7.1"
   },
   "devDependencies": {
-    "@iconify-json/lucide": "^1.2.160",
+    "@iconify-json/lucide": "^1.2.164",
     "@types/better-sqlite3": "^9.6.0",
-    "vue-tsc": "^3.3.14"
+    "vue-tsc": "^3.4.0"
   }
 }

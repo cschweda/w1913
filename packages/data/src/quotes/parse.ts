@@ -18,7 +18,8 @@ export interface Found { quotes: Quote[]; authorities: Authority[] }
 
 const NAME = /^(?:[A-Z][\p{L}'’-]*|[A-Z]\p{L}*\.)[.,]?$/u;
 const PARTICLE = /^(?:de|von|van|der|of|the|la|le|du|da|di|and|&)$/;
-const REF = /^(?:[ivxlcdm]+[.,]|\d+(?:[.,:;]\d*)?[.,]?|\d+-\d+[.,]?)$/;
+// Chapter and verse, or the year of a citation in parentheses ("John Hall (1646).", data 0.8).
+const REF = /^(?:[ivxlcdm]+[.,]|\d+(?:[.,:;]\d*)?[.,]?|\d+-\d+[.,]?|\(1\d{3}\)[.,]?)$/;
 const ENDS_SENTENCE = /[.!?;:"”'’)\]]$/;
 /** Tokens after which a name runs on: initials, titles, book abbreviations, chapter numbers ("Sir P.", "Bp.", "Heb. xi."). */
 const RUNS_ON = /^(?:[A-Z]\.|(?:Bp|Abp|Sir|Dr|Mr|Mrs|St|Lord|Lady|De|Gen|Ex|Exod|Lev|Num|Deut|Josh|Judg|Sam|Kings|Chron|Neh|Esth|Ps|Prov|Eccl|Cant|Isa|Jer|Lam|Ezek|Dan|Hos|Mic|Hab|Zech|Mal|Matt|Mark|Luke|John|Acts|Rom|Cor|Gal|Eph|Phil|Col|Thess|Tim|Tit|Heb|Jas|Pet|Jude|Rev|Wisd|Ecclus|Macc)\.?|[ivxlcdm]+\.|\d)$/;
@@ -60,6 +61,21 @@ function authorRun(toks: Tok[]): number {
 }
 
 /**
+ * Rule: the author straight after an inline quotation is a run of name
+ * tokens that goes on while a token does not end in a full stop, or is an
+ * initial, title or reference that runs on ("Sir P. Sidney.", "Heb. xi. 3."),
+ * of at most seven tokens, ending at a full stop, and not a cross-reference
+ * word. Returns the index of its last token, or -1.
+ */
+function leadingAuthor(rest: Tok[]): number {
+  let k = 0;
+  while (k < rest.length - 1 && k < 6 && (NAME.test(rest[k]!.s) || REF.test(rest[k]!.s) || PARTICLE.test(rest[k]!.s)) && (!/\.$/.test(rest[k]!.s) || RUNS_ON.test(rest[k]!.s))) k++;
+  const startsOk = NAME.test(rest[0]?.s ?? "") || (/^[1-4]$/.test(rest[0]?.s ?? "") && NAME.test(rest[1]?.s ?? ""));
+  if (k >= rest.length || !startsOk || NOT_AUTHOR.has(rest[0]!.s) || !(NAME.test(rest[k]!.s) || REF.test(rest[k]!.s)) || !/\.$/.test(rest[k]!.s)) return -1;
+  return k;
+}
+
+/**
  * Rule: units are the text split where a line ends a sentence and the next
  * line starts with a capital or a quote mark. The first unit is the
  * definition. A later unit ending in an author run is a block quotation (the
@@ -80,7 +96,13 @@ export function findQuotes(text: string): Found {
     // A line ending in an initial, title or reference number ("Sir T.", "Heb. xi.") runs on into a name, not a new unit.
     const last = before.split(/\s+/).at(-1) ?? "";
     if (/^(?:[A-Z]\.|(?:Bp|Abp|Jer|Sir|Dr|Mr|Mrs|St|Gen|Ex|Exod|Lev|Num|Deut|Ps|Prov|Eccl|Isa|Jer|Ezek|Dan|Matt|Rom|Cor|Gal|Eph|Phil|Col|Thess|Tim|Heb|Rev)\.|[ivxlcdm]+\.)$/.test(last)) continue;
-    if (ENDS_SENTENCE.test(before) && /^["“]?[A-Z]/.test(after)) cuts.push(m.index + 1);
+    // A line ending in a closing quote mark whose next line opens with an author keeps that author
+    // (data 0.8): "Therewith aback she started."\nChaucer. is one inline quotation, not a quotation and a stray name.
+    if (/["”]$/.test(before) && /(?:^|[\s(])["“][A-Z][^"”]*["”]$/.test(before.slice(-620)) && leadingAuthor(tokens(after, 0, Math.min(after.length, 120))) >= 0) continue;
+    // A unit starts with a capital, after a quote mark or an apostrophe ("'T is charity…"), or with an
+    // editor's bracketed word before running text ("[Religion] is . . . calculated…"; data 0.8). A bracketed
+    // label ("[Obs.] Chaucer.") is followed by a name, not lower-case text, and starts no unit.
+    if (ENDS_SENTENCE.test(before) && (/^["“'’]?[A-Z]/.test(after) || /^\[[A-Z][^\]\n]{0,40}\]\s+(?:[a-z]|\. \.)/.test(after))) cuts.push(m.index + 1);
   }
   cuts.push(text.length);
   /** Units already closed by an author. */
@@ -97,11 +119,8 @@ export function findQuotes(text: string): Found {
       const qEnd = qStart + m[1]!.length;
       // The author run must follow directly and end at a full stop.
       const rest = tokens(text, qEnd + 1, to);
-      // The run goes on while a token does not end in a full stop, or is an initial, title or reference that runs on.
-      let k = 0;
-      while (k < rest.length - 1 && k < 6 && (NAME.test(rest[k]!.s) || REF.test(rest[k]!.s) || PARTICLE.test(rest[k]!.s)) && (!/\.$/.test(rest[k]!.s) || RUNS_ON.test(rest[k]!.s))) k++;
-      const startsOk = NAME.test(rest[0]?.s ?? "") || (/^[1-4]$/.test(rest[0]?.s ?? "") && NAME.test(rest[1]?.s ?? ""));
-      if (k >= rest.length || !startsOk || NOT_AUTHOR.has(rest[0]!.s) || !(NAME.test(rest[k]!.s) || REF.test(rest[k]!.s)) || !/\.$/.test(rest[k]!.s)) continue;
+      const k = leadingAuthor(rest);
+      if (k < 0) continue;
       const aStart = rest[0]!.start;
       const aEnd = rest[k]!.end - 1;
       quotes.push({ start: qStart, end: qEnd, authorStart: aStart, authorEnd: aEnd, text: text.slice(qStart, qEnd), author: text.slice(aStart, aEnd).replace(/\s+/g, " "), kind: "inline" });

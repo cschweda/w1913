@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://w1913.com/sitemap.xml

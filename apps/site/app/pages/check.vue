@@ -3,6 +3,7 @@
 // only the word list is fetched, once, and then cached.
 import config from "../../../../w1913.config";
 import { checkPassage, type Check } from "../../shared/check";
+import { entryPath, slugify } from "../../shared/fold";
 import { ldScript, webPageLd } from "../../shared/structured";
 
 const text = ref("");
@@ -10,6 +11,9 @@ const skipNames = ref(true);
 const result = ref<Check | null>(null);
 const status = ref("");
 let words: Set<string> | null = null;
+/** Folded spelling → "obs" or "archaic": the words the dictionary marks so in every sense (v0.18.0). */
+let dated: Map<string, string> | null = null;
+const MARK: Record<string, string> = { obs: "obsolete", archaic: "archaic" };
 
 async function run() {
   if (!text.value.trim()) return;
@@ -17,12 +21,15 @@ async function run() {
     status.value = "Loading the word list…";
     const list = await $fetch<string>("/_w/words", { query: { v: config.edition.version }, responseType: "text" });
     words = new Set(list.split("\n"));
+    const old = await $fetch<string>("/_w/words", { query: { v: config.edition.version, set: "dated" }, responseType: "text" });
+    dated = new Map(old.split("\n").map((l) => l.split("\t") as [string, string]));
   }
-  const r = checkPassage(text.value.slice(0, 20000), (f) => words!.has(f), skipNames.value);
+  const r = checkPassage(text.value.slice(0, 20000), (f) => words!.has(f), skipNames.value, (f) => dated!.get(f));
   result.value = r;
-  status.value = r.missing.length
+  status.value = (r.missing.length
     ? `${r.missing.length} of ${r.words} words ${r.missing.length === 1 ? "is" : "are"} not in this dictionary.`
-    : `All ${r.words} words are in this dictionary.`;
+    : `All ${r.words} words are in this dictionary.`)
+    + (r.dated.length ? ` ${r.dated.length} ${r.dated.length === 1 ? "was" : "were"} already marked obsolete or archaic in 1913.` : "");
 }
 function clear() { text.value = ""; result.value = null; status.value = ""; }
 
@@ -58,15 +65,24 @@ useHead({ script: [ldScript(webPageLd({ type: "WebPage", url: `${config.site.url
           </li>
         </ul>
       </section>
+      <section v-if="result.dated.length" aria-labelledby="dated-h" class="miss">
+        <h2 id="dated-h" class="cap">In the dictionary, but already old in 1913</h2>
+        <ul>
+          <li v-for="m in result.dated" :key="m.word">
+            <NuxtLink :to="entryPath(slugify(m.word))" class="x">{{ m.word }}</NuxtLink><span class="n"> {{ MARK[m.mark] ?? m.mark }}<template v-if="m.count > 1"> ×{{ m.count }}</template></span>
+          </li>
+        </ul>
+      </section>
       <section aria-labelledby="pass-h" class="pass">
         <h2 id="pass-h" class="cap">Your passage, marked</h2>
-        <p class="ptext"><template v-for="(t, i) in result.tokens" :key="i"><mark v-if="t.missing" class="mk">{{ t.text }}<span class="vh"> (not in this dictionary)</span></mark><template v-else>{{ t.text }}</template></template></p>
+        <p class="ptext"><template v-for="(t, i) in result.tokens" :key="i"><mark v-if="t.missing" class="mk">{{ t.text }}<span class="vh"> (not in this dictionary)</span></mark><mark v-else-if="t.dated" class="old">{{ t.text }}<span class="vh"> ({{ MARK[t.dated] ?? t.dated }} in 1913)</span></mark><template v-else>{{ t.text }}</template></template></p>
       </section>
     </template>
     <section class="limits" aria-labelledby="lim-h">
       <h2 id="lim-h" class="cap">What this does and does not tell you</h2>
       <ul>
         <li>A marked word is <b>not in this dictionary</b>. That is not the same as "not used in 1913": the dictionary left out many names, slang words, technical terms and rare forms, and some words in it were already old.</li>
+        <li>A word with a dotted underline is in the dictionary, but <b>every one of its senses is labelled obsolete or archaic</b>: an 1890s narrator would have found it old-fashioned, or not known it. A word with one living sense is not marked.</li>
         <li>An unmarked word was in the language by 1913, but perhaps not in the sense you mean. Open its entry to see what it meant then.</li>
         <li>Inflected forms are matched by rule (<i>walked</i> to <i>walk</i>, <i>goeth</i> to <i>go</i>) and by the forms the dictionary lists (<i>went</i>, <i>oxen</i>). A rule can occasionally find a word that only looks like a form of another.</li>
       </ul>
@@ -93,6 +109,7 @@ useHead({ script: [ldScript(webPageLd({ type: "WebPage", url: `${config.site.url
 .miss, .pass, .limits { margin-top: 28px; }
 .ptext { margin: 8px 0 0; font-size: 18px; line-height: 1.7; white-space: pre-wrap; border-left: 4px solid var(--ln); padding-left: 16px; }
 .mk { background: color-mix(in srgb, var(--ac) 32%, transparent); color: var(--fg); text-decoration: underline wavy var(--ac); text-underline-offset: 4px; }
+.old { background: transparent; color: var(--fg); text-decoration: underline dotted var(--fg); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .limits ul { margin: 8px 0 0; padding-left: 20px; font-size: 16px; line-height: 1.55; color: var(--mu); }
 .limits li { margin: 6px 0; }
 .limits b { color: var(--fg); }

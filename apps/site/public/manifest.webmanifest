@@ -1,0 +1,14 @@
+{
+  "name": "W1913: Webster's 1913, for writers",
+  "short_name": "W1913",
+  "description": "Webster's Revised Unabridged Dictionary (1913), read the way a writer reads it.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0d0d0d",
+  "theme_color": "#0d0d0d",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,108 @@
+# Checks on every push to a branch and every pull request. Nothing here
+# deploys: only a release tag does (.github/workflows/deploy.yml).
+#
+# Two jobs:
+#   checks  Lint, typecheck, and the tests that need no data (seconds).
+#   site    The real thing: fetch the canonical source text (cached between
+#           runs; its checksum is pinned in packages/data/checksums.json),
+#           build the edition and the database, run every test (the ones
+#           that skip without a database now run), build the site for
+#           production, start it, and run scripts/smoke.ts against it.
+#           If Project Gutenberg and its mirror are both unreachable, the
+#           job says so and stops without failing: an outage there is not a
+#           fault in the change being checked.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, typecheck, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Known vulnerabilities
+        run: pnpm audit --audit-level high
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Test (without data)
+        run: pnpm test
+
+  site:
+    name: Edition, database, full tests, build, smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore the canonical source text
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: cache/sources
+          key: source-${{ hashFiles('packages/data/checksums.json') }}
+
+      - name: Fetch and verify the canonical source text
+        id: source
+        run: |
+          if pnpm --filter @w1913/data run download --canonical-only; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::The canonical source text could not be fetched (gutenberg.org and its mirror); the data-backed checks were skipped."
+          fi
+
+      - name: Build the edition
+        if: steps.source.outputs.ready == 'true'
+        run: pnpm --filter @w1913/data run edition
+
+      - name: Import the database
+        if: steps.source.outputs.ready == 'true'
+        run: pnpm --filter @w1913/site run db:import
+
+      - name: Test (with the edition and the database)
+        if: steps.source.outputs.ready == 'true'
+        run: pnpm test
+
+      - name: Build the site
+        if: steps.source.outputs.ready == 'true'
+        run: pnpm --filter @w1913/site run build
+
+      - name: Start the site and run the smoke test
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          cd apps/site
+          W1913_DB_PATH="$GITHUB_WORKSPACE/cache/db/w1913.sqlite" PORT=3913 HOST=127.0.0.1 node .output/server/index.mjs > "$RUNNER_TEMP/site.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS --max-time 2 http://127.0.0.1:3913/healthz > /dev/null && break
+            sleep 1
+          done
+          cd "$GITHUB_WORKSPACE"
+          pnpm smoke http://127.0.0.1:3913 || { echo "--- server log ---"; cat "$RUNNER_TEMP/site.log"; exit 1; }

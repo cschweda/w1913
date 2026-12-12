@@ -10,6 +10,7 @@
 import config from "../../../../w1913.config";
 import type { Card } from "../../shared/cards";
 import { entryPath } from "../../shared/fold";
+import { inDays } from "../../shared/review";
 import { ldScript, webPageLd } from "../../shared/structured";
 
 /** "random", "trail", "label:<code>" or "q:<query>" (DESIGN.md §4 deck kinds). */
@@ -24,9 +25,12 @@ const loading = ref(true);
 const { trail } = useTrail();
 const { saved, has: isSaved, toggle: toggleSaved } = useSaved();
 const { find: findList, ready: listsReady } = useLists();
+const { items: reviewItems, due: reviewDue, ready: reviewReady, rate: rateReview } = useReview();
 const rated = ref("");
 const { data: labelList } = await useFetch<{ code: string; name: string }[]>("/_w/labels", { key: "labels-for-cards" });
 const labelName = (code: string) => labelList.value?.find((l) => l.code === code)?.name ?? code;
+/** An origin deck's title: "Icelandic" for "icelandic", "Old French" for "old-french" (the code is the name as a slug). */
+const originName = (code: string) => code.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 /** Three label decks offered as buttons, as in the mockup; any other label is reached from its label page. */
 const QUICK = ["poetic", "nautical", "obs"];
 /** An author deck's title: the author's name, fetched with the deck's first page. */
@@ -39,8 +43,10 @@ const deckLabel = computed(() => {
   if (d === "random") return "Random deck";
   if (d === "trail") return "Trail deck";
   if (d === "saved") return "Saved deck";
+  if (d === "review") return "Review deck";
   if (d.startsWith("label:")) return `${labelName(d.slice(6))} deck`;
   if (d.startsWith("q:")) return `Search deck: “${d.slice(2)}”`;
+  if (d.startsWith("origin:")) return `${originName(d.slice(7))} deck`;
   if (d.startsWith("author:")) return `${authorName.value ?? d.slice(7)} deck`;
   if (d.startsWith("list:")) return `${findList(d.slice(5))?.name ?? "List"} deck`;
   return "Deck";
@@ -57,6 +63,11 @@ async function deal() {
     } else if (deckName.value === "saved") {
       // Up to a deck's worth of saved words, at random (DESIGN.md §4, Saved deck).
       const slugs = saved.value.map((w) => w.slug).sort(() => Math.random() - 0.5).slice(0, config.features.deckSize);
+      cards.value = slugs.length ? await $fetch<Card[]>("/_w/cards", { query: { slugs: slugs.join(",") } }) : [];
+    } else if (deckName.value === "review") {
+      // Review (shared/review.ts): the words due today, longest overdue first, a deck's worth at a time.
+      if (!reviewReady.value) await new Promise<void>((r) => { const stop = watch(reviewReady, (v) => { if (v) { stop(); r(); } }, { immediate: true }); });
+      const slugs = reviewDue.value.map((w) => w.slug).slice(0, config.features.deckSize);
       cards.value = slugs.length ? await $fetch<Card[]>("/_w/cards", { query: { slugs: slugs.join(",") } }) : [];
     } else if (deckName.value.startsWith("list:")) {
       // A named list (kept in this browser): up to a deck's worth of its words, at random.
@@ -86,13 +97,16 @@ const prev = () => { if (index.value > 0) { index.value--; flipped.value = false
 const next = () => { if (index.value < cards.value.length - 1) { index.value++; flipped.value = false; } };
 /**
  * Self-rating (DESIGN.md §4): "Knew it" moves on; "New to me" saves the word
- * (if it is not saved already) and moves on. No score, no scheduling.
+ * (if it is not saved already) and moves on. Since v0.18.0 a word rated new
+ * also enters review (shared/review.ts) and returns tomorrow; rating it
+ * "Knew it" on a later day lengthens the wait. No score.
  */
 function rate(newToMe: boolean) {
   const c = card.value;
   if (!c) return;
   if (newToMe && !isSaved(c.slug)) toggleSaved(c.slug, c.headword);
-  rated.value = newToMe ? `Saved ${c.headword}.` : "";
+  const days = rateReview(c.slug, c.headword, !newToMe);
+  rated.value = newToMe ? `Saved ${c.headword}; it returns for review tomorrow.` : days ? `${c.headword} returns for review ${inDays(days)}.` : "";
   if (index.value < cards.value.length - 1) next();
   else rated.value += " That was the last card.";
 }
@@ -127,6 +141,7 @@ useHead({ script: [ldScript(webPageLd({ url: `${config.site.url}/cards`, name: "
         <button v-for="c in QUICK" :key="c" type="button" :class="['btn', { on: deckName === `label:${c}` }]" :aria-pressed="deckName === `label:${c}`" @click="choose(`label:${c}`)">{{ labelName(c) }}</button>
         <button type="button" :class="['btn', { on: deckName === 'trail' }]" :aria-pressed="deckName === 'trail'" @click="choose('trail')">Trail</button>
         <button type="button" :class="['btn', { on: deckName === 'saved' }]" :aria-pressed="deckName === 'saved'" @click="choose('saved')">Saved</button>
+        <button v-if="reviewItems.length" type="button" :class="['btn', { on: deckName === 'review' }]" :aria-pressed="deckName === 'review'" @click="choose('review')">Review<span class="due"> ({{ reviewDue.length }} due)</span></button>
         <NuxtLink to="/label" class="t x all">All labels</NuxtLink>
         <button type="button" class="btn btn-quiet" @click="deal">New deck</button>
       </div>
@@ -148,6 +163,10 @@ useHead({ script: [ldScript(webPageLd({ url: `${config.site.url}/cards`, name: "
         <div v-else-if="!card" class="empty">
           <p v-if="deckName === 'trail'" class="m">Your trail is empty. Look up a few words, then come back for a deck of them.</p>
           <p v-else-if="deckName === 'saved'" class="m">No saved words yet. Use <b>Save</b> on an entry, or <b>New to me</b> on a card.</p>
+          <p v-else-if="deckName === 'review'" class="m">
+            <template v-if="reviewItems.length">Nothing is due today. {{ reviewItems.length }} {{ reviewItems.length === 1 ? "word is" : "words are" }} waiting; the next returns on {{ reviewItems[0]!.due }}.</template>
+            <template v-else>No words in review yet. Rate a card <b>New to me</b> and it returns tomorrow, then after 3 days, a week, and longer each time you know it.</template>
+          </p>
           <p v-else-if="deckName.startsWith('list:')" class="m">This list has no words yet, or is not in this browser. Use <b>Lists</b> on any entry to add some.</p>
           <p v-else class="m">No cards in this deck.</p>
           <NuxtLink to="/" class="t x">Look up a word</NuxtLink>
@@ -191,7 +210,7 @@ useHead({ script: [ldScript(webPageLd({ url: `${config.site.url}/cards`, name: "
           </div>
         </div>
       </div>
-    <p class="vh" role="status">{{ rated }}</p>
+    <p class="rated" role="status">{{ rated }}</p>
     </section>
 
     <div class="nav">
@@ -202,6 +221,7 @@ useHead({ script: [ldScript(webPageLd({ url: `${config.site.url}/cards`, name: "
       <button type="button" class="btn big-btn" :disabled="!card || index >= cards.length - 1" @click="next">Next</button>
     </div>
     <p class="m keys">Space or Enter flips the card. Left and right arrows move through the deck.</p>
+    <p class="m keys">A word you rate <b>New to me</b> is saved and comes back in the Review deck: tomorrow, then after 3 days, a week, 16 days, 5 weeks and 3 months, each time you rate it <b>Knew it</b>. The schedule stays in this browser and travels with your saved-words export.</p>
     <p class="m caveat">Cards are drawn from a 1913 dictionary and shown as printed: some definitions are dated, and some reflect the attitudes of their time.</p>
   </div>
 </template>
@@ -214,6 +234,8 @@ useHead({ script: [ldScript(webPageLd({ url: `${config.site.url}/cards`, name: "
 .lab { margin-right: 8px; }
 .all { margin-left: 8px; font-size: 14px; }
 .btn.on { background: var(--fg); color: var(--bg); }
+.due { font-weight: 400; }
+.rated { min-height: 1.5em; margin: 0; padding: 8px 24px; font-size: 14px; color: var(--mu); border-top: 1px solid var(--ln); }
 .card { display: flex; flex-direction: column; min-height: min(560px, 70vh); margin-top: 24px; border: 1px solid var(--fg); }
 .cardcap { display: flex; justify-content: space-between; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--ln); }
 .face { flex: 1; display: flex; flex-direction: column; container-type: inline-size; }

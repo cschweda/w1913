@@ -8,9 +8,26 @@ canonical source, Project Gutenberg #29765. It is the one home for them
 
 A correction goes in only after a person has checked it against a scan of
 the printed 1913 page. A difference from the older tagged edition (#660–670)
-is a *candidate*, never a correction on its own: `pnpm --filter @w1913/data
-run eval:quotes` and the evaluation lists candidates in `cache/eval/`
-(gitignored), and nothing is copied from them in bulk.
+is a *candidate*, never a correction on its own, and nothing is copied from
+it in bulk.
+
+## Finding candidates: the proofreading queue
+
+```bash
+pnpm --filter @w1913/data run download     # once: the tagged files, for comparison only
+pnpm --filter @w1913/data run eval:proof   # writes cache/eval/proof-queue.md (gitignored)
+```
+
+The queue lists places where the canonical text probably has a typo, most
+likely first (about 1,700 on 12 Dec 2026; "witgh" for "with", "fronm" for
+"from"). Its rule is at the top of `src/eval/proof-cli.ts`: one word differs
+between the two transcriptions in an entry they otherwise agree on, the
+spellings are a letter or two apart, and the canonical spelling is rare in
+the canonical text while the other is common. Pass a number to list more
+than 500. The command only lists; it never edits `corrections.json`.
+
+For each candidate you want to fix, open a scan of the printed page, read
+the word, and add it below only if the print agrees.
 
 ## Adding one
 

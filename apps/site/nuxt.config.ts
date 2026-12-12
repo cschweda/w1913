@@ -13,6 +13,29 @@ const tokens = (v: Record<string, string>) => Object.entries(v).map(([k, c]) => 
 // The colour tokens, generated from w1913.config.ts: light on :root, dark on .dark.
 const themeCss = `:root{${tokens(t.light)}}.dark{${tokens(t.dark)}}`;
 
+// Security headers, sent by the site itself so they are in the repository and
+// travel with every release (nginx adds X-Frame-Options, nosniff and
+// Referrer-Policy; docs/nginx-site.conf). Production builds only: in
+// development they would break Vite's hot reload, and an HSTS answer from an
+// HTTPS dev server would pin every other project on localhost to HTTPS.
+//   - HSTS is not here: server/middleware/2.hsts.ts sends it (two years,
+//     no includeSubDomains, no preload) only for the site's own hostname.
+//   - CSP: everything from this origin; nothing is ever loaded from another
+//     host. Scripts: this origin's files, plus the inline scripts Nuxt
+//     itself writes into a page (theme, runtime config, import map), which
+//     server/plugins/response.ts names by SHA-256 page by page; any other
+//     inline script is refused. Styles may be inline (style attributes).
+//     What the policy stops is any script, frame, form target or connection
+//     to somewhere else, and any injected inline script.
+const production = process.env.NODE_ENV === "production";
+const securityHeaders: Record<string, string> = production
+  ? {
+      "content-security-policy":
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+      "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+    }
+  : {};
+
 export default defineNuxtConfig({
   compatibilityDate: "2026-11-01",
   modules: ["@nuxt/ui"],
@@ -43,16 +66,37 @@ export default defineNuxtConfig({
       ],
       link: [
         { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+        { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+        { rel: "manifest", href: "/manifest.webmanifest" },
         { rel: "preload", as: "font", href: "/fonts/InterVariable-4.1-latin.woff2", type: "font/woff2", crossorigin: "" },
         { rel: "search", type: "application/opensearchdescription+xml", href: "/opensearch.xml", title: config.site.name },
       ],
       style: [{ key: "w1913-tokens", innerHTML: themeCss }],
     },
   },
-  nitro: { preset: "node-server" },
+  // The built JavaScript, CSS and public files are compressed once at build
+  // time, with Brotli as well as gzip, and served that way to browsers that
+  // ask. (Pages are compressed by nginx as they are rendered.)
+  nitro: { preset: "node-server", compressPublicAssets: { gzip: true, brotli: true } },
+  // Every page: the security headers above, and a short public cache life
+  // (cache.entrySeconds), since a page is the same for every visitor: saved
+  // words, lists and the theme live in the browser. A route that sets its own
+  // cache-control (the /_w/ lookups, /healthz) keeps it; Nuxt's own rule for
+  // /_nuxt/ (a year, immutable) is more specific and wins there.
   // Browser caching for files in public/. Fonts carry their version in the
   // file name, so they can be kept for a year; the rest for a day.
   routeRules: {
+    "/**": { headers: { "cache-control": `public, max-age=${config.cache.entrySeconds}`, ...securityHeaders } },
+    "/apple-touch-icon.png": { headers: { "cache-control": "public, max-age=86400" } },
+    "/icon-192.png": { headers: { "cache-control": "public, max-age=86400" } },
+    "/icon-512.png": { headers: { "cache-control": "public, max-age=86400" } },
+    "/manifest.webmanifest": { headers: { "cache-control": "public, max-age=86400" } },
+    // The service worker (public/sw.js; only visitors who ask to keep the
+    // dictionary offline have one): always revalidated, so a fix reaches them.
+    "/sw.js": { headers: { "cache-control": "no-cache" } },
+    // The application shell the service worker shows when a page cannot be
+    // fetched: the app with no page rendered into it (useOffline.ts).
+    "/w/shell": { ssr: false, headers: { "cache-control": "no-cache", "x-robots-tag": "noindex" } },
     "/fonts/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } },
     "/favicon.svg": { headers: { "cache-control": "public, max-age=86400" } },
     "/og-image.png": { headers: { "cache-control": "public, max-age=86400" } },

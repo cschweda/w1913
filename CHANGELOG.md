@@ -17,6 +17,137 @@ Design history (Drafts 2–5.5) is kept in DESIGN.md §9.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-12
+
+Ways in and ways around: a home page with a word of the day, browsing by origin, pattern search,
+review that spaces itself out, the dictionary offline, and a share image for every word. Under
+them, a round of upkeep: a sitemap, security and cache headers, checks on every push, and more of
+the dictionary's quotations found.
+
+### Added
+
+- **Word of the day, a random word, and the day's essay** on the home page. The word changes at
+  midnight UTC and is the same for everyone; the order is fixed by the edition, so a date always
+  has the same word (about 17,000 words: 46 years before one repeats). [/feed.xml](https://w1913.com/feed.xml)
+  is an Atom feed of the last 14; `/w/random` goes to a random entry.
+- **Origins** ([/origins](https://w1913.com/origins)): browse by the language an etymology names
+  first. 39 of them, from Latin (13,358 words), French and Greek to Icelandic, Arabic and
+  Sanskrit; each entry shows its own under "From"; any origin can be a card deck. The rule is a
+  reading of the printed line, not a judgment about a word's history, and the pages say so.
+- **Pattern search** (`/search`, "Letters and patterns"): `s?bl*` finds *sable … sublime*
+  (`?` one letter, `*` any run); letters alone find anagrams (*listen* → *enlist, silent, tinsel*).
+  The rhythm filter applies.
+- **Review** on the cards page: saved words come back after 1, 3, 7, 16, 35 and 90 days as you
+  keep knowing them, and go back to the start when you do not (Leitner boxes). Kept in your
+  browser with your saved words, and in their export file (version 3; older files still import).
+- **Offline** ([/about#offline](https://w1913.com/about#offline)): "Keep W1913 on this device"
+  saves the whole dictionary (about 8 MB) so entries, lookup suggestions, the period check and
+  your saved words work with no connection. Opt-in; nothing is stored until you ask, "Remove"
+  deletes it, and the copy refreshes itself after a release. The site can be installed to a
+  phone's home screen (web app manifest, touch icons).
+- **A share image for every word**: `/og/<word>.png` (1200 × 630), the headword and its first
+  definition in the site's own style, named in each entry's `og:image`. Drawn on first request
+  and kept in memory. Needs `@resvg/resvg-js` (a prebuilt binary) and two Inter TTF files; if
+  either is missing the site's general image is used.
+- **Period check: words that were already old in 1913.** A word whose every sense the
+  dictionary marks obsolete or archaic (*eftsoons*, 9,326 of them) gets a dotted underline and
+  its own list, apart from the words the dictionary lacks.
+- **"Report a typo"** at the foot of every entry: a GitHub issue, already titled and pointing at
+  the entry.
+- **A sitemap**: [/sitemap.xml](https://w1913.com/sitemap.xml) indexes every page (98,365 entries
+  in files of 20,000, plus labels, authors, origins and the fixed pages); `robots.txt` names it.
+- **Checks on every push and pull request** (`.github/workflows/ci.yml`): lint, typecheck, `pnpm
+  audit`, and a second job that fetches the source text (cached, checksum pinned), builds the
+  edition and the database, runs the tests that need them (they used to skip on GitHub), builds
+  the site and runs `pnpm smoke` against it. Nothing in it deploys.
+- `pnpm smoke [url]`: 56 checks of every kind of page and data route (status, redirects, headers,
+  content), with no browser. `pnpm a11y [url]`: axe-core over 23 page types at two widths (needs
+  the `axecap` command).
+- **The proofreading queue**: `pnpm --filter @w1913/data run eval:proof` lists places where the
+  source text probably has a typo ("witgh", "fronm"; about 1,700), most likely first, in
+  `cache/eval/proof-queue.md`. It only lists: a correction still goes into `corrections.json` by
+  hand after the printed page has been checked.
+
+### Changed
+
+- **Definition search ranks better and finds more.** A sense that holds all of your words now
+  comes before an entry that merely has them scattered across senses (*dread of water* →
+  **hydrophobia** first; *government by the few* → **oligarchy**). When a search finds fewer
+  than ten entries it is widened with the dictionary's own synonyms for your words, and says
+  which (*to walk in one's sleep* → **noctambulation**, **somnambulation**). It still matches
+  the 1913's wording; searching by meaning with a language model remains an open question
+  (DESIGN.md §8, 4).
+- **More quotations found** (parser 0.6.2; edition 0.7 rebuilt, same layers): 42,836, up from
+  41,454. Against the answer key, recall rose from 87.3% to **90.4%** with precision at **97.9%**
+  (it was 97.7%); inline quotations from 77.9% to 90.1%. Four shapes were being missed: an author
+  on the line after an inline quotation (`"Therewith aback she started."` / `Chaucer.`), a
+  quotation opening with an apostrophe or an editor's bracketed word (`[Religion] is . . .`), and
+  an author cited with a year (`John Hall (1646).`; the year is now the reference, not part of
+  the name).
+- **Entries on a phone start sooner.** The lookup field is one row, the hint under it is hidden
+  on touch screens, the tool buttons are compact and a one-syllable word has no syllable diagram:
+  the first sense of *night* starts about 630 px down instead of 940.
+- **Headers.** Pages and data now carry `cache-control: public, max-age=300` and an `ETag`, and
+  answer `If-None-Match` with 304. In production the site sends `Strict-Transport-Security`
+  (two years, no subdomains, no preload), a `Content-Security-Policy` (everything from this
+  origin only) and a `Permissions-Policy`. `X-Powered-By` is gone. Static files are shipped
+  pre-compressed with gzip and Brotli. `docs/nginx-site.conf` lists what could follow in nginx
+  (compression of rendered pages, the page cache, the rate limit); none of it is applied.
+- **Less JavaScript**: the unused Nuxt UI app wrapper (toasts, tooltips, overlays) is no longer
+  loaded; the client bundle is 940 kB, down from 981 kB (276 kB gzipped, from 287 kB).
+- Dependencies updated within their ranges, to versions at least a week old.
+  `pnpm audit` is clean: `tar` and `minimatch`, which only build tools use, are held at patched
+  versions by overrides in `pnpm-workspace.yaml`. TypeScript stays at 6: `vue-tsc` 3.4 cannot
+  load TypeScript 7 yet.
+
+### Security
+
+A red/blue team audit ([docs/redblue-audit-2026-12-12.md](docs/redblue-audit-2026-12-12.md);
+the findings are also in the README): one High, three Medium, four Low; six fixed here.
+
+- **A limit per client** (R1). Forty heavy searches at once from one computer made every page
+  take over 7 seconds. Searches, card decks and share images now get a burst of 12 and then two
+  a second per client, everything else 240 and then 40 a second; past it, `429` with
+  `Retry-After`. The client is the address nginx passes; the count is kept in memory only.
+- **The content-security policy no longer allows any inline script** (C1): each page's policy
+  names the SHA-256 of the inline scripts Nuxt put in it, and nothing else inline runs.
+- **New package versions wait a week** (S1): `minimumReleaseAge` in `pnpm-workspace.yaml`. The
+  dependency update in this release was redone under it.
+- **GitHub actions are pinned to commits** (S2), with Dependabot proposing updates monthly;
+  `SECURITY.md` says how to report a problem privately.
+- A malformed address answers 400, not 500 (R2). The About page says what the limit keeps.
+- For the maintainer (S3): tag and branch rulesets, a reviewer on the `production`
+  environment, and Dependabot security updates are GitHub settings, not yet on.
+
+### Fixed
+
+- **Enter and the Look up button opened the entry for "Go"** whenever the text was not chosen
+  from the suggestions (type *sauntered*, press Enter). The search box followed `/w/go?q=…`
+  inside the site, where the router reads it as the entry page for *go*. It now asks the server
+  which page is closest (`/_w/go`) and goes there. `/w/go` itself, the browser search-engine
+  address, always worked and is unchanged.
+- **HEAD requests** to `/healthz`, `/llms.txt`, the data routes and every other server route
+  answered 404; they are now answered like GET, without the body.
+- Addresses that look like files (`/wp-login.php`, `/apple-touch-icon-precomposed.png`) are
+  answered 404 at once instead of being looked up as words; the site now has the touch icons
+  browsers ask for.
+- "Prov." in an etymology is decoded as *provincial* ("Prov. E.", 160 times), not *Provençal*
+  (which is "Pr.").
+- A missing space in the search page's rhythm hint.
+
+### Data
+
+- Edition 0.7 rebuilt with parser 0.6.2 (quotations, above); same layers and shape.
+- The database gains `origins`, `page_origins`, a per-sense search index (`fts_senses`),
+  anagram keys, the "already old" mark on pages and the word-of-the-day order: 279 MB, from 250.
+
+### Not done
+
+- **Quotations inside notes and synonym essays** (about 700 in the answer key) are still not
+  marked; that needs a place for them in the edition's shape, so a new edition version.
+- **Exact pronunciation for "Say it"** and **searching by meaning** both wait on decisions
+  recorded in DESIGN.md (§2 and §8).
+
 ## [0.17.3] - 2026-11-30
 
 ### Changed
@@ -568,7 +699,8 @@ First public release: w1913.com.
   p. ...]"), variants separated by spaces are split, a form ends at ". " when there is no part of
   speech, and a long header form no longer replaces the headword. Parser version 0.1.1.
 
-[Unreleased]: https://github.com/cschweda/w1913/compare/v0.17.3...HEAD
+[Unreleased]: https://github.com/cschweda/w1913/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/cschweda/w1913/compare/v0.17.3...v0.18.0
 [0.17.3]: https://github.com/cschweda/w1913/compare/v0.17.2...v0.17.3
 [0.17.2]: https://github.com/cschweda/w1913/compare/v0.17.1...v0.17.2
 [0.17.1]: https://github.com/cschweda/w1913/compare/v0.17.0...v0.17.1

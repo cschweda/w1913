@@ -66,4 +66,6 @@ function say() {
 .say { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 16px; }
 .sayb { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; }
 .sayb.on { border-color: var(--ac); color: var(--ac); }
+/* On a phone the caption is kept for screen readers only, so the tools fit one row. */
+@media (max-width: 560px) { .say .cap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 </style>

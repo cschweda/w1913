@@ -358,6 +358,9 @@ export function normaliseAuthor(printed: string): { key: string; name: string; r
     // Jer. could be Jeremiah or Jer. Taylor; a chapter and verse decide it.
     return { key: BIBLE.key, name: BIBLE.name, ref: `${scripture[1] ? scripture[1] + " " : ""}${BOOKS[scripture[2]!]} ${scripture[3]}`, known: true };
   }
+  // "John Hall (1646)": the year of the citation is its reference, the author is the name before it (parser 0.6.2).
+  const dated = /^(.*\S)\s+\((1\d{3})\)$/.exec(p);
+  if (dated) return { ...normaliseAuthor(dated[1]!), ref: dated[2]! };
   const a = byForm.get(foldForCompare(p));
   if (a) return { key: a.key, name: a.name, ref: null, known: true };
   const key = p.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");

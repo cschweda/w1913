@@ -42,7 +42,7 @@ Counts for quotations, labels, and subject fields were measured on the tagged ed
 - Modern definitions or any non-1913 content.
 - Rhyme search (pronunciation respellings are missing for most entries).
 - Native apps.
-- Spaced-repetition scheduling for cards.
+- ~~Spaced-repetition scheduling for cards.~~ Reversed in v0.18.0 (12 Dec 2026): a small one, Leitner boxes at 1, 3, 7, 16, 35 and 90 days, kept in the browser with the saved words (`apps/site/shared/review.ts`). Still no accounts and nothing on the server.
 
 ---
 
@@ -343,13 +343,14 @@ Everything is built from the plain text. Features marked **P** rest on structure
 
 ### "How did the masters use it?"
 
-- **Quotation search and author pages** (H). They ship only when measured precision is acceptable; until then, quotations are simply part of the entry text. **Shipped in v0.10.0 (data 0.6).** Measured on 27 Nov 2026 against the answer key from the tagged edition (106,564 entries at least 0.90 similar; 45,602 key quotations): **97.7% precision** for a quotation with its correct author (block 97.8%, inline 97.0%), 87.3% recall; authorities 88.7% precision, so they are not used for anything and stay as printed. Entries show block quotations as `<blockquote>` with a linked `<cite>`; inline quotations keep their quote marks and link their author. `/author` lists the authors, `/author/<key>` an author's quotations in dictionary order; `/search?in=quotes` searches the 41,454 quotations, optionally by one author. A missed quotation (about one in eight) simply stays as plain text.
+- **Quotation search and author pages** (H). They ship only when measured precision is acceptable; until then, quotations are simply part of the entry text. **Shipped in v0.10.0 (data 0.6).** Measured on 27 Nov 2026 against the answer key from the tagged edition (106,564 entries at least 0.90 similar; 45,602 key quotations): **97.7% precision** for a quotation with its correct author (block 97.8%, inline 97.0%), 87.3% recall; (parser 0.6.2, 12 Dec 2026: **97.9% precision, 90.4% recall**, inline recall 90.1%, 42,836 quotations found, after four more shapes were read: an author on the line after an inline quotation, a quotation opening with an apostrophe or an editor's bracketed word, and an author cited with a year) authorities 88.7% precision, so they are not used for anything and stay as printed. Entries show block quotations as `<blockquote>` with a linked `<cite>`; inline quotations keep their quote marks and link their author. `/author` lists the authors, `/author/<key>` an author's quotations in dictionary order; `/search?in=quotes` searches the 41,454 quotations, optionally by one author. A missed quotation (about one in eight) simply stays as plain text.
 - **Phrases (collocations)** (H). **Shipped in v0.13.0 (data 0.7).** The plain text runs phrases on after the senses (` -- Bill of fare, a written…`), the first of a run often without its dash. The heuristic (`packages/data/src/collocations`): a phrase after ` -- `, or unmarked at a sentence start when it uses the headword, has at most five words and is followed by a lower-case definition, a label, "(a)" or ". See"; never a run-in derivative (", adv."), never inside a quotation; "X, or Y," and lists sharing a word share one definition. Measured on 27 Nov 2026 against the tagged edition's `<col>` markup (106,564 entries; 26,341 key phrases): **96.7% precision, 89.2% recall**; many of the remaining "errors" are the key's own splits and spelling differences. Entries end the sense where its phrases begin and list them in a Phrases section; a missed phrase stays in the sense text as printed.
 
 ### "Show me something."
 
 - **Label browsing** (P, shipped in v0.8.0): `/label` lists all 99 labels (usage, then trades and sciences) with counts; `/label/obs`, `/label/poetic`, `/label/nautical` list their words in dictionary order. Codes are words, not the printed abbreviations. In entries, a printed label group (`[Poetic]`, `(Naut.)`, `[Obs. or R.]`) shows as chips linking to its label page; a group with anything else in it stays as printed.
-- **Random entry; word of the day** (P).
+- **Random entry; word of the day** (P). **Shipped in v0.18.0.** `/w/random`; the home page shows the day's word and the day's synonym essay, and `/feed.xml` is an Atom feed of the last 14. The import gives each worthy entry (a card-worthy entry, a single word of two or more syllables, with a quotation short enough to show; about 17,000) a place in an order shuffled by a hash of its id, so the order is fixed by the edition and a date always has the same word; dates are UTC.
+- **Origins** (H, shipped in v0.18.0): `/origins` and `/origins/<language>`. Rule: an entry's origin is the first language abbreviation its etymology names ("F. sublime, fr. L. sublimis" is French; "Prov. E." is passed over as *provincial*). Printed etymologies run from the nearest source back, so this is usually the language the word came into English from; it is a reading of the printed line, and the pages say so. 39 languages.
 
 ### "Teach me a word."
 
@@ -383,7 +384,7 @@ More play than tool, but reading a dictionary is how many writers find words, an
 
 ### Deferred
 
-PWA/offline, pattern search, structured data, page-scan links (the plain text carries no page numbers, so these need another source), browser extension. Offline use and static data have their own section (§4b) and phase (7); there is no API (§4b says why).
+Page-scan links (the plain text carries no page numbers, so these need another source), browser extension. **No longer deferred (v0.18.0):** pattern search (`/search?pattern=`: `?` and `*` over folded headwords and variants with SQLite GLOB; letters alone are an anagram lookup by sorted-letter key); offline use of the site itself (opt-in on the About page: the static shards and the site's files go into Cache Storage, a service worker serves them, and a page that cannot be fetched is drawn from the shards by the same `createShardedLookup` other programs use; a visitor who never asks has no service worker); structured data shipped in v0.5.0. Offline use and static data have their own section (§4b) and phase (7); there is no API (§4b says why).
 
 ## 4b. Offline use and static data (no API)
 
@@ -561,7 +562,7 @@ Data and site advance together, one layer at a time. The edition is never "finis
 1. Whether to register `w1913.dev` / `w1913.app` as well. (`w1913.com` was registered at DNSimple on 24 Nov 2026.)
 2. What precision is good enough to ship quotation search? (Proposed starting bar: 95% on the scored sample.) **Answered:** 95% was the bar; data 0.6 measured 97.7% (§2 problem 5 and §4).
 3. Where is the edition published? (Default: release assets on `cschweda/w1913`; npm is the alternative.) `scripts/release-assets.sh` prepares the assets (the edition as a tarball, the lookup build, SHA-256 sums) and prints the `gh release create` command; publishing stays a person's decision.
-4. Is meaning-based search worth a model dependency?
+4. Is meaning-based search worth a model dependency? **Still open.** v0.18.0 went as far as the dictionary's own words allow: a per-sense index, so a sense holding every query word ranks first, and widening a thin search with the entry's own synonym lists. "Fear of heights" still does not find *acrophobia*-style answers the 1913 words differently; that needs embeddings (a model at build time and a vector index beside the database), or it stays as it is. Pagefind was considered (12 Dec 2026) and would not help here: it is the same kind of word-matching search as the SQLite index the site has, built for static sites; its one use would be full-text search inside the offline copy, at the cost of a second index of every definition.
 5. Should the trail survive closing the tab? (Default: no. It lasts for the tab's session; saved lists are the permanent record.)
 6. In what form does the lookup build ship: SQLite or a compact JSON index? (Decide by measuring size and lookup speed in Drafter's Electron and browser builds.) **Answered (v0.12.0): compact JSON.** 22.7 MB (7.5 MB gzipped) loads in Electron, the browser and Node without a database engine (SQLite in a browser needs WebAssembly), and a lookup takes about 0.4 ms.
 7. Does the lookup build come with Drafter's installer or as an optional download inside it? (Default: optional download, since it is far larger than the spellcheck dictionary.)
@@ -569,6 +570,13 @@ Data and site advance together, one layer at a time. The edition is never "finis
 ---
 
 ## 9. Change log
+
+**v0.18.0 (12 Dec 2026), decisions recorded in this document**
+- Non-goals: spaced repetition reversed (a small Leitner schedule in the browser).
+- §4: word of the day, random entry and origins shipped, each with its rule; pattern search and offline use of the site moved out of "Deferred".
+- §2/§4: quotation figures for parser 0.6.2.
+- §8, 4: meaning-based search still open; what was done without a model, and why Pagefind does not answer it.
+- Security: the site now sends HSTS, a content-security policy with per-page script hashes and a permissions policy, and limits requests per client; the first red/blue audit is `docs/redblue-audit-2026-12-12.md`.
 
 **Draft 5.5**
 - Phase 0 findings folded into §2: 113,409 entries (three wrapped headword lines); damaged pronunciation respellings on ~4,700 header lines; 144 umlaut pseudo-variants; authorities cited without quotations, so a trailing name has three readings; marked forms inside entry bodies; untranscribed-text counts measured on paragraphs (4,848 Greek-type gaps) and their cause corrected (never typed, not lost in tag stripping); alignment re-measured (98,040 shared headwords; X–Z reproduces the earlier sample); PG's mirror serves the tagged files.

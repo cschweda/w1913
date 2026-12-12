@@ -23,6 +23,27 @@ describe("quotations", () => {
     expect(f.quotes).toEqual([]);
     expect(f.authorities.map((a) => a.author)).toEqual(["Abp. Sancroft"]);
   });
+  // Parser 0.6.2: four shapes the first rules missed.
+  it("keeps the author of an inline quotation when it wraps to the next line", () => {
+    const t = 'Toward the back or rear; backward. "Therewith aback she started."\nChaucer.';
+    const f = findQuotes(t);
+    expect(f.quotes.map((x) => [x.kind, x.text, x.author])).toEqual([["inline", "Therewith aback she started.", "Chaucer"]]);
+    expect(f.authorities).toEqual([]);
+    const two = findQuotes('Sunk to a low condition. "Base and abject flatterers." Addison. "An abject liar."\nMacaulay.\nAnd banish hence these abject, lowly dreams. Shak.');
+    expect(two.quotes.map((x) => [x.kind, x.author])).toEqual([["inline", "Addison"], ["inline", "Macaulay"], ["block", "Shak"]]);
+  });
+  it("starts a quotation at an apostrophe or an editor's bracketed word", () => {
+    expect(findQuotes("To keep steady; to steady, morally.\n'T is charity must ballast the heart. Hammond.").quotes.map((x) => x.author)).toEqual(["Hammond"]);
+    expect(findQuotes("To plan; to fit by the adaptation of means to an end.\n[Religion] is . . . calculated for our benefit. Abp. Tillotson.").quotes.map((x) => x.author)).toEqual(["Abp. Tillotson"]);
+  });
+  it("does not start a quotation at a bracketed label", () => {
+    const f = findQuotes("To rail at; to scold.\n[Obs.] Holland.");
+    expect(f.quotes).toEqual([]);
+  });
+  it("reads the year of a citation as part of the author", () => {
+    const q = findQuotes("To inclose in, or as in, a coffin.\nDevotion is not coffined in a cell. John Hall (1646).").quotes;
+    expect(q.map((x) => x.author)).toEqual(["John Hall (1646)"]);
+  });
   it("does not read cross-references or run-on phrases as quotations", () => {
     expect(findQuotes("A thing.\nSee Sublime.").quotes).toEqual([]);
     expect(findQuotes("A lace.\nLaced mutton, a prostitute. [Old slang] -- Laced stocking, a stocking. Dunglison.").quotes).toEqual([]);
@@ -45,5 +66,7 @@ describe("authors", () => {
     // Identified in the top-300 pass, keeping the key the printed form had.
     expect(normaliseAuthor("Rogers")).toMatchObject({ key: "rogers", name: "Samuel Rogers", known: true });
     expect(normaliseAuthor("W. Irwing").key).toBe("washington-irving");
+    // The year of a citation is its reference, not part of the author.
+    expect(normaliseAuthor("Bp. Sanderson (1624)")).toMatchObject({ key: normaliseAuthor("Bp. Sanderson").key, ref: "1624" });
   });
 });

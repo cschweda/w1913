@@ -74,8 +74,20 @@ useHead({ script: [ldScript(webPageLd({ type: "AboutPage", url: `${config.site.u
       Definitions are shown as printed in 1913. Some are dated, and some reflect the attitudes of their time; they
       are not rewritten.
     </p>
+    <h2 id="offline">Offline</h2>
+    <p>
+      You can keep the dictionary on this device and look words up with no connection: on a plane, or in a cabin. It
+      saves about 25 MB in this browser (every definition and phrase, and the period check's word list). Offline, a
+      word's page shows its senses and phrases; quotations, etymologies, synonyms, rhymes and search still need a
+      connection. Nothing is saved until you ask, and you can remove it again here.
+    </p>
+    <ClientOnly><OfflineControl /></ClientOnly>
     <h2>Privacy</h2>
     <p>No accounts and no tracking cookies. The words you look up are not logged. Your trail and theme stay in your browser.</p>
+    <p>
+      To stop one computer from flooding the site, the server counts how many requests each internet address has made in the last few seconds.
+      It keeps that count in memory only, never what was asked for, and never on disk; it is gone when the count runs down or the site restarts.
+    </p>
   </article>
 </template>
 

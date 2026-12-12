@@ -14,7 +14,7 @@ export const ETYMOLOGY: Record<string, string> = {
   "AS.": "Anglo-Saxon", "G.": "German", "OHG.": "Old High German", "MHG.": "Middle High German", "D.": "Dutch",
   "OD.": "Old Dutch", "LG.": "Low German", "OS.": "Old Saxon", "OFries.": "Old Frisian", "Icel.": "Icelandic",
   "Sw.": "Swedish", "Dan.": "Danish", "Goth.": "Gothic", "It.": "Italian", "Sp.": "Spanish", "Pg.": "Portuguese",
-  "Pr.": "Provençal", "Prov.": "Provençal", "Skr.": "Sanskrit", "Ar.": "Arabic", "Heb.": "Hebrew", "Per.": "Persian",
+  "Pr.": "Provençal", "Prov.": "provincial", "Skr.": "Sanskrit", "Ar.": "Arabic", "Heb.": "Hebrew", "Per.": "Persian",
   "W.": "Welsh", "Ir.": "Irish", "Gael.": "Gaelic", "Armor.": "Armorican (Breton)", "Russ.": "Russian",
   "Lith.": "Lithuanian", "Hind.": "Hindi", "Turk.": "Turkish", "Scand.": "Scandinavian", "Scot.": "Scottish",
   "fr.": "from", "cf.": "compare", "Cf.": "compare", "CF.": "compare", "pref.": "prefix", "Pref.": "prefix",

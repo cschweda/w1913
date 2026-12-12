@@ -3,21 +3,25 @@ import type { NuxtError } from "#app";
 import { entryPath } from "../shared/fold";
 
 const props = defineProps<{ error: NuxtError }>();
-const info = computed(() => (props.error.data ?? {}) as { word?: string; suggestions?: { form: string; slug: string }[] });
+const info = computed(() => (props.error.data ?? {}) as { word?: string; offline?: boolean; suggestions?: { form: string; slug: string }[] });
+/** No connection (EntryView): the word is shown from the copy saved on this device, if there is one. */
+const offline = computed(() => !!info.value.offline && !!info.value.word);
 const notFound = computed(() => props.error.statusCode === 404);
 const word = computed(() => (info.value.word ?? "").replace(/-/g, " "));
-useHead({ title: () => (notFound.value ? `“${word.value}” is not in this dictionary` : "Something went wrong") });
+useHead({ title: () => (notFound.value ? (word.value ? `“${word.value}” is not in this dictionary` : "Not found") : "Something went wrong") });
 useSeoMeta({ robots: "noindex" });
 </script>
 
 <template>
   <NuxtLayout>
     <SearchBox size="bar" class="lookup" />
-    <div class="err">
-      <h1 class="title">{{ notFound ? "Not in this dictionary" : "Something went wrong" }}</h1>
+    <OfflineEntry v-if="offline" :word="info.word!" />
+    <div v-else class="err">
+      <h1 class="title">{{ notFound ? (word ? "Not in this dictionary" : "Not found") : "Something went wrong" }}</h1>
       <div aria-hidden="true" class="bar" />
       <p v-if="notFound && word" class="lede">The 1913 Webster's has no entry for “{{ word }}”.</p>
-      <p v-else-if="!notFound" class="lede">The page could not be shown. Try again in a moment.</p>
+      <p v-else-if="notFound" class="lede">There is nothing at this address.</p>
+      <p v-else class="lede">The page could not be shown. Try again in a moment.</p>
       <template v-if="info.suggestions?.length">
         <h2 class="cap">Did you mean</h2>
         <ul>

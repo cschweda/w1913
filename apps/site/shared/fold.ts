@@ -11,3 +11,9 @@ export const RESERVED: ReadonlySet<string> = new Set(config.reservedWords);
 export function entryPath(slug: string): string {
   return RESERVED.has(slug) ? `/w/${slug}` : `/${slug}`;
 }
+
+/**
+ * Rule: an address that ends in a file extension names a file, not a word.
+ * No headword ends this way (abbreviations end in a full stop: "etc.").
+ */
+export const FILE_LIKE = /\.(?:png|jpe?g|gif|ico|svg|webp|avif|xml|txt|json|webmanifest|js|mjs|css|map|php|aspx?|jsp|cgi|html?|env|ya?ml|sql|zip|gz|bak|woff2?)$/i;

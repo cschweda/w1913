@@ -111,8 +111,10 @@ export function toProsodyEntry(e: LabelsEntry): ProsodyEntry {
 /**
  * The quotes layer (data 0.6): findQuotes() over each sense's text and each
  * sub-sense's text, authors normalised (quotes/authors.ts). Measured against
- * the tagged edition (src/eval/quotes-cli.ts): 97.7% precision for a
- * quotation with its author, 87.3% recall (27 Nov 2026).
+ * the tagged edition (src/eval/quotes-cli.ts): 97.9% precision for a
+ * quotation with its author, 90.4% recall (parser 0.6.2, 12 Dec 2026; it
+ * was 97.7% and 87.3%). Quotations inside notes and synonym essays are not
+ * looked for yet; the answer key has about 700 of them.
  */
 export function toQuotesEntry(e: ProsodyEntry): QuotesEntry {
   const quotes: QuotesEntry["quotes"] = [];

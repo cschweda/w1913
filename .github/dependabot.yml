@@ -1,0 +1,20 @@
+# Dependabot: one grouped pull request a month for the GitHub actions (which
+# are pinned to commits in .github/workflows), and security updates for npm
+# packages when GitHub knows of a vulnerability. Ordinary npm version updates
+# are done by hand (`pnpm update -r`, then the tests), so they are off here.
+# A pull request deploys nothing: only a release tag does.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    # Security updates only: no pull requests for ordinary new versions.
+    open-pull-requests-limit: 0
