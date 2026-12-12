@@ -25,6 +25,7 @@ Each entry lives at ${s.url}/<word> (for example ${s.url}/sublime). Route words 
 - [Synonyms by rhythm](${s.url}/search?like=lofty&syl=2&stress=1): synonyms of a word filtered by syllables and stress
 - [Labels](${s.url}/label): words by usage (obsolete, poetic, colloquial) and by trade or science (nautical, law, heraldry)
 - [Search](${s.url}/search?like=lofty): inflected forms work everywhere (w1913.com/walked opens walk)
+- [Read the dictionary](${s.url}/open/sublime): a page of consecutive entries from any headword (/open/<word>); ${s.url}/w/open opens it at a random place
 - [Origins](${s.url}/origins): words by the language their etymology names first (Latin, French, Greek, Icelandic…)
 - [Letters and patterns](${s.url}/search?pattern=s%3Fbl*): words by their letters ("?" one letter, "*" any run); letters alone find anagrams
 - [Word of the day](${s.url}/feed.xml): an Atom feed of the last 14 days' words; ${s.url}/w/random goes to a random entry

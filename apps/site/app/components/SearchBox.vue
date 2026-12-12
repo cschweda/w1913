@@ -125,8 +125,8 @@ const itemClass = computed(() => (props.size === "hero" ? "rounded-none text-xl 
     <button type="submit" class="btn go">Look up</button>
     <button v-if="term" type="button" class="btn clear" @click="clear">Clear<span class="vh"> the search</span></button>
     </div>
-    <p v-if="size === 'hero'" class="hint big">Type a word and press <kbd>Enter</kbd>, or pick one of the suggestions as you type.</p>
-    <p v-else class="hint" aria-hidden="true">Press <kbd>/</kbd> or <kbd>Ctrl K</kbd> to look up from anywhere</p>
+    <!-- The home page says how to look a word up in its three steps below, so the large field stands alone (v0.18.1). -->
+    <p v-if="size !== 'hero'" class="hint" aria-hidden="true">Press <kbd>/</kbd> or <kbd>Ctrl K</kbd> to look up from anywhere</p>
   </form>
 </template>
 
@@ -139,8 +139,7 @@ const itemClass = computed(() => (props.size === "hero" ? "rounded-none text-xl 
 .go { flex: none; background: var(--ac); color: var(--on); border-color: var(--ac); font-weight: 700; }
 .go:hover { background: transparent; color: var(--ac); }
 .is-hero .clear, .is-hero .go { min-height: 60px; padding: 0 26px; font-size: 20px; }
-.ask { margin: 0 0 8px; font-size: clamp(24px, 3.4vw, 40px); font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
-.hint.big { margin-top: 14px; font-size: 17px; }
+.ask { margin: 0 0 clamp(12px, 2.4vh, 28px); font-size: clamp(24px, 3.4vw, 40px); font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
 @media (max-width: 560px) { .row { flex-wrap: wrap; } .is-hero .field { flex-basis: 100%; } }
 /* On a phone the bar is one compact row (field and button side by side), so
    the entry below starts sooner; Clear, when there is text, wraps under it. */
@@ -155,6 +154,11 @@ const itemClass = computed(() => (props.size === "hero" ? "rounded-none text-xl 
 /* The keyboard hint is for keyboards: not shown where there is no hover (touch screens) or on a phone-width screen. */
 @media (hover: none), (max-width: 560px) { .is-bar .hint { display: none; } }
 .box :deep(input) { width: 100%; }
+/* Focus is shown on the field's own rule, not by a box round it (v0.18.1): the
+   rule turns the accent colour and doubles in weight. The site's usual
+   outline (main.css) would frame the whole field, which on the home page
+   has focus from the moment it loads. */
+.box :deep(input:focus), .box :deep(input:focus-visible) { outline: none; border-bottom-color: var(--ac); box-shadow: 0 2px 0 0 var(--ac); }
 .is-bar { max-width: 860px; }
 .is-hero :deep(input) { height: auto; padding-top: 4px; padding-bottom: 8px; font-size: clamp(40px, 8vw, 104px); font-weight: 700; letter-spacing: -.045em; line-height: 1.05; }
 .is-bar :deep(input) { height: 56px; font-size: clamp(22px, 3vw, 30px); font-weight: 700; letter-spacing: -.02em; }

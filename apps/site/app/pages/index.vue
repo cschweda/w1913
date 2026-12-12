@@ -21,7 +21,6 @@ const host = config.site.url.replace(/^https?:\/\//, "");
 <template>
   <div class="home">
     <SearchBox size="hero" autofocus />
-    <div aria-hidden="true" class="bar" />
 
     <ol class="ways" aria-label="Ways to look up a word">
       <li>
@@ -62,8 +61,9 @@ const host = config.site.url.replace(/^https?:\/\//, "");
       <div class="side">
         <div>
           <h2 class="cap">Something you did not ask for</h2>
-          <p class="sp"><a href="/w/random" rel="nofollow" class="btn rnd">A word at random</a></p>
-          <p class="sm">Or a deck of twenty: <NuxtLink to="/cards" class="x">Cards</NuxtLink>. By trade or usage: <NuxtLink to="/label" class="x">Labels</NuxtLink>. By language: <NuxtLink to="/origins" class="x">Origins</NuxtLink>.</p>
+          <p class="sp"><a href="/w/open" rel="nofollow" class="btn rnd go">Open the dictionary anywhere</a></p>
+          <p class="sm">And read on from there, a page at a time, as with the book. Or just <a href="/w/random" rel="nofollow" class="x">one word at random</a>.</p>
+          <p class="sm">A deck of twenty: <NuxtLink to="/cards" class="x">Cards</NuxtLink>. By trade or usage: <NuxtLink to="/label" class="x">Labels</NuxtLink>. By language: <NuxtLink to="/origins" class="x">Origins</NuxtLink>.</p>
         </div>
         <div v-if="today.essay">
           <h2 class="cap">Today's fine distinction</h2>
@@ -81,21 +81,22 @@ const host = config.site.url.replace(/^https?:\/\//, "");
 </template>
 
 <style scoped>
-.home { max-width: 1040px; margin-top: clamp(24px, 6vh, 72px); }
-.bar { width: 96px; height: 8px; background: var(--ac); margin: 28px 0 40px; }
-.ways { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); border-top: 1px solid var(--fg); }
-.ways li { display: grid; grid-template-rows: auto auto 1fr; gap: 6px; padding: 20px 24px 24px 0; border-bottom: 1px solid var(--ln); }
-.num { font-size: 56px; font-weight: 700; line-height: 1; color: var(--ac); letter-spacing: -.04em; }
+/* Open spacing (v0.18.1): each part of the page has room above it, more on a tall screen. */
+.home { max-width: 1040px; margin-top: clamp(32px, 10vh, 128px); }
+/* No accent bar under the field (v0.18.1): the focused field's own rule is red, and two red rules crowded each other. */
+.ways { list-style: none; margin: clamp(48px, 9vh, 104px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); border-top: 1px solid var(--fg); }
+.ways li { display: grid; grid-template-rows: auto auto 1fr; gap: 10px; padding: 28px 32px 36px 0; border-bottom: 1px solid var(--ln); }
+.num { font-size: 48px; font-weight: 700; line-height: 1; color: var(--ac); letter-spacing: -.04em; }
 .what { font-size: 20px; font-weight: 700; }
 .how { font-size: 16px; line-height: 1.45; color: var(--mu); }
 .url { font-size: 20px; color: var(--fg); }
 .url b { color: var(--ac); }
 kbd { font: inherit; font-weight: 700; padding: 0 8px; border: 1px solid var(--fg); }
-.try { margin: 32px 0 0; font-size: 20px; }
+.try { margin: clamp(36px, 6vh, 64px) 0 0; font-size: 20px; line-height: 1.8; }
 .try .cap { margin-right: 16px; }
 /* Today: the word of the day beside two smaller invitations; one column on a phone. */
-.today { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 0 48px; margin-top: 48px; border-top: 1px solid var(--fg); }
-.day, .side > div { padding: 20px 0 24px; }
+.today { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 0 72px; margin-top: clamp(56px, 10vh, 112px); border-top: 1px solid var(--fg); }
+.day, .side > div { padding: 28px 0 36px; }
 .side > div + div { border-top: 1px solid var(--ln); }
 .today h2 { margin: 0; font-weight: 400; }
 .date { margin-left: 10px; letter-spacing: 0; text-transform: none; font-size: 13px; }
@@ -103,19 +104,21 @@ kbd { font: inherit; font-weight: 700; padding: 0 8px; border: 1px solid var(--f
 .twl { font-size: clamp(44px, 7vw, 88px); font-weight: 700; letter-spacing: -.045em; line-height: 1; border-bottom: 4px solid var(--ac); }
 .tm { font-size: 18px; color: var(--mu); }
 .tm abbr { text-decoration: none; }
-.ts { margin: 16px 0 0; max-width: 640px; font-size: 20px; line-height: 1.5; }
-.tq { margin: 14px 0 0; padding-left: 16px; max-width: 620px; border-left: 2px solid var(--ln); font-size: 17px; line-height: 1.55; color: var(--mu); }
+.ts { margin: 24px 0 0; max-width: 640px; font-size: 20px; line-height: 1.5; }
+.tq { margin: 20px 0 0; padding-left: 16px; max-width: 620px; border-left: 2px solid var(--ln); font-size: 17px; line-height: 1.55; color: var(--mu); }
 .tq p { margin: 0; }
 .tq footer { margin-top: 2px; font-size: 15px; }
 .tq footer::before { content: "\2014\00a0"; }
 .tq cite a { color: var(--fg); }
-.more { margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 0 28px; font-size: 16px; }
+.more { margin: 24px 0 0; display: flex; flex-wrap: wrap; gap: 0 28px; font-size: 16px; }
 .sp { margin: 12px 0 0; }
+.go { background: var(--ac); color: var(--on); border-color: var(--ac); }
+.go:hover { background: transparent; color: var(--ac); }
 .rnd { display: inline-flex; align-items: center; font-size: 16px; font-weight: 700; }
 .sm { margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: var(--mu); }
 .sm a { color: var(--fg); }
 .et { margin: 10px 0 0; font-size: 22px; font-weight: 700; line-height: 1.3; }
 @media (max-width: 820px) { .today { grid-template-columns: 1fr; } .side { border-top: 1px solid var(--ln); } }
-.lede { margin: 40px 0 0; max-width: 720px; font-size: 18px; line-height: 1.5; color: var(--mu); }
-@media (min-width: 900px) { .ways li + li { padding-left: 24px; border-left: 1px solid var(--ln); } }
+.lede { margin: clamp(48px, 8vh, 96px) 0 0; max-width: 720px; font-size: 18px; line-height: 1.5; color: var(--mu); }
+@media (min-width: 900px) { .ways li + li { padding-left: 32px; border-left: 1px solid var(--ln); } }
 </style>

@@ -17,6 +17,30 @@ Design history (Drafts 2–5.5) is kept in DESIGN.md §9.
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-12
+
+Reading the dictionary, and a calmer home page.
+
+### Added
+
+- **Read the dictionary.** "Read" in the header (and "Open the dictionary anywhere" on the home
+  page) opens the book at a random headword, every headword equally likely, and shows that
+  headword and the seven after it with their full entries, as on a printed page
+  (`/open/<headword>`). "Turn the page" carries on in dictionary order, "Back a page" goes
+  back, "Open somewhere else" picks a new place. The page says where you are ("77% of the way
+  through") and its heading is the page's first and last words, like a dictionary's running
+  head. Reading pages are not offered to search engines: every entry has its own address.
+
+### Changed
+
+- **The home page has room.** More space above and between its parts (more on a tall screen),
+  and the line of instructions under the search field is gone: the three steps below say the
+  same.
+- **The search field shows focus on its own rule**, which turns red and doubles in weight,
+  not with an outline round the whole field (on the home page the field has focus from the
+  moment the page loads, so the outline was always there).
+- `pnpm smoke` has 60 checks; `pnpm a11y` covers 24 page types.
+
 ## [0.18.0] - 2026-12-12
 
 Ways in and ways around: a home page with a word of the day, browsing by origin, pattern search,
@@ -701,7 +725,8 @@ First public release: w1913.com.
   p. ...]"), variants separated by spaces are split, a form ends at ". " when there is no part of
   speech, and a long header form no longer replaces the headword. Parser version 0.1.1.
 
-[Unreleased]: https://github.com/cschweda/w1913/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/cschweda/w1913/compare/v0.18.1...HEAD
+[0.18.1]: https://github.com/cschweda/w1913/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/cschweda/w1913/compare/v0.17.3...v0.18.0
 [0.17.3]: https://github.com/cschweda/w1913/compare/v0.17.2...v0.17.3
 [0.17.2]: https://github.com/cschweda/w1913/compare/v0.17.1...v0.17.2

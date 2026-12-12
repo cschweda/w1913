@@ -12,6 +12,7 @@ import { FILE_LIKE, entryPath } from "./fold.ts";
 import { ORIGINS, originOf } from "./origins.ts";
 import { anagramKey, parsePattern } from "./pattern.ts";
 import { patternResults, searchDefinitions, senseQuery } from "./search.ts";
+import { SPREAD, anywhere, openAt } from "./reader.ts";
 
 describe("origins", () => {
   it("reads the first language an etymology names", () => {
@@ -124,6 +125,27 @@ describe.skipIf(!existsSync(file))("v0.18.0 features against the database", () =
     // The places are 0…n-1 with none missing or doubled, so every day has exactly one word.
     expect(n("SELECT count(DISTINCT wotd) AS n FROM entries WHERE wotd IS NOT NULL")).toBe(days);
     expect(n("SELECT max(wotd) AS n FROM entries")).toBe(days - 1);
+  });
+  it("opens the dictionary at a headword, and turning pages walks it in order without gaps", () => {
+    const here = openAt(db, "sublime")!;
+    expect(here.words.map((w) => w.slug).slice(0, 3)).toEqual(["sublime", "sublimed", "sublimely"]);
+    expect(here.words).toHaveLength(SPREAD);
+    expect(here.words[0]!.entries.length).toBeGreaterThan(1);
+    const next = openAt(db, here.next!)!;
+    expect(next.words[0]!.slug).toBe(here.next);
+    // Back from the next page is this page again.
+    expect(next.prev).toBe("sublime");
+    expect(openAt(db, "zzzznotaword")).toBeNull();
+    // The two ends of the book.
+    const first = openAt(db, "a")!;
+    expect(first.prev).toBeNull();
+    const lastSlug = (db.prepare("SELECT slug FROM pages ORDER BY rank DESC LIMIT 1").get() as { slug: string }).slug;
+    const end = openAt(db, lastSlug)!;
+    expect(end.next).toBeNull();
+    expect(end.words).toHaveLength(1);
+    expect(end.place).toBe(1);
+    // Anywhere is a real place.
+    expect(openAt(db, anywhere(db)!)).not.toBeNull();
   });
   it("lists pages for the sitemap at the address each really has", () => {
     // A dictionary word that is also a site address (check, search, origins) lives under /w/.

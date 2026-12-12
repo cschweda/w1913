@@ -34,6 +34,8 @@ onBeforeUnmount(() => { document.removeEventListener("click", outside); document
     </button>
     <nav id="site-sections" aria-label="Sections" :class="['sections', { open }]">
       <NuxtLink to="/search" class="t" active-class="on">Search</NuxtLink>
+      <!-- Opens the dictionary at a random place to read (/open/<headword>); a plain link, since the server picks the place. -->
+      <a href="/w/open" rel="nofollow" :class="['t', { on: $route.path.startsWith('/open/') }]">Read</a>
       <NuxtLink to="/label" class="t" active-class="on">Labels</NuxtLink>
       <NuxtLink to="/origins" class="t" active-class="on">Origins</NuxtLink>
       <NuxtLink to="/author" class="t" active-class="on">Authors</NuxtLink>

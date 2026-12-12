@@ -2,7 +2,7 @@
 
 [![Live: w1913.com](https://img.shields.io/badge/live-w1913.com-c8102e.svg)](https://w1913.com)
 [![Laravel Forge Site Deployment Status](https://img.shields.io/endpoint?url=https%3A%2F%2Fforge.laravel.com%2Fsite-badges%2Faa2dc7ad-8200-4519-8da9-62f2daace363&style=plastic)](https://forge.laravel.com/chris-schweda/graceful-monet/3524816)
-[![Version 0.18.0](https://img.shields.io/badge/version-0.18.0-111111.svg)](CHANGELOG.md)
+[![Version 0.18.1](https://img.shields.io/badge/version-0.18.1-111111.svg)](CHANGELOG.md)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-111111.svg)](LICENSE)
 [![Data: CC0 1.0](https://img.shields.io/badge/data-CC0%201.0-111111.svg)](LICENSE-DATA)
 [![Node 24](https://img.shields.io/badge/node-24-111111.svg)](.nvmrc)
@@ -26,6 +26,7 @@ The 1913 Webster's is loved for its discursive definitions, its literary quotati
 - **Unusual-word previews**: a word in a definition that may need explaining has a dashed underline: rare in the dictionary's own definitions (*consternation*, *plagiarist*), or a word a short definition rests on (*Yockel*: "The *yaffle*."). Point at it or tab to it for its first sense.
 
   ![The entry for Dismay: the headword with Say it, syllables, decoded abbreviations, numbered senses with "appall" and "consternation" underlined as unusual words, and the synonyms.](docs/images/entry-dismay.jpg)
+- **Read the dictionary** ([Read](https://w1913.com/w/open)): open it anywhere, as you would the book, and read a page of consecutive entries; turn the page, go back, or open somewhere else.
 - **Word of the day**, a random word and the day's synonym essay on the home page, with an [Atom feed](https://w1913.com/feed.xml).
 - **Origins** ([/origins](https://w1913.com/origins)): browse by the language an etymology names first: Latin, French, Greek, Icelandic, Arabic and 34 more; each entry says where it is "From".
 - **Letters and patterns**: [`s?bl*`](https://w1913.com/search?pattern=s%3Fbl*) finds *sable … sublime*; [letters alone](https://w1913.com/search?pattern=listen) find anagrams (*listen*: *enlist, silent, tinsel*).
@@ -123,8 +124,8 @@ pnpm install
 pnpm dev                                    # clean caches, rebuild the edition and database, start Nuxt on :3913
 pnpm test                                   # unit, golden, and coverage tests
 pnpm lint && pnpm typecheck
-pnpm smoke                                  # 56 checks of every kind of page and route against a running site (default http://localhost:3913)
-pnpm a11y                                   # axe-core over 23 page types at two widths (needs the axecap command)
+pnpm smoke                                  # 60 checks of every kind of page and route against a running site (default http://localhost:3913)
+pnpm a11y                                   # axe-core over 24 page types at two widths (needs the axecap command)
 pnpm --filter @w1913/data run edition       # build the edition releases (cached when unchanged)
 pnpm --filter @w1913/site run db:import     # write the SQLite database for the pinned edition
 pnpm --filter @w1913/data run phase0        # source audit → cache/phase0/report.json
