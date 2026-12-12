@@ -17,6 +17,13 @@ Design history (Drafts 2–5.5) is kept in DESIGN.md §9.
 
 ## [Unreleased]
 
+## [0.18.2] - 2026-12-12
+
+### Changed
+
+- **The home page says "Word of the day" plainly.** The label above the day's word is now a
+  heading in red at 22px, with the date beside it, where it was a small grey caption.
+
 ## [0.18.1] - 2026-12-12
 
 Reading the dictionary, and a calmer home page.
@@ -725,7 +732,8 @@ First public release: w1913.com.
   p. ...]"), variants separated by spaces are split, a form ends at ". " when there is no part of
   speech, and a long header form no longer replaces the headword. Parser version 0.1.1.
 
-[Unreleased]: https://github.com/cschweda/w1913/compare/v0.18.1...HEAD
+[Unreleased]: https://github.com/cschweda/w1913/compare/v0.18.2...HEAD
+[0.18.2]: https://github.com/cschweda/w1913/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/cschweda/w1913/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/cschweda/w1913/compare/v0.17.3...v0.18.0
 [0.17.3]: https://github.com/cschweda/w1913/compare/v0.17.2...v0.17.3

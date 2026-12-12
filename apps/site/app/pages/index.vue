@@ -46,7 +46,7 @@ const host = config.site.url.replace(/^https?:\/\//, "");
 
     <section v-if="today?.word" class="today" aria-labelledby="today-h">
       <div class="day">
-        <h2 id="today-h" class="cap">Word of the day <span class="date">{{ dateText }}</span></h2>
+        <h2 id="today-h" class="wod">Word of the day <span class="date">{{ dateText }}</span></h2>
         <p class="tw">
           <NuxtLink :to="entryPath(today.word.slug)" class="twl">{{ today.word.headword }}</NuxtLink>
           <span class="tm"><span aria-hidden="true">{{ shownMarked(today.word.marked, today.word.headword) }}</span> <abbr v-if="today.word.pos" :title="today.word.posTitle ?? undefined">{{ today.word.pos }}</abbr></span>
@@ -99,8 +99,11 @@ kbd { font: inherit; font-weight: 700; padding: 0 8px; border: 1px solid var(--f
 .day, .side > div { padding: 28px 0 36px; }
 .side > div + div { border-top: 1px solid var(--ln); }
 .today h2 { margin: 0; font-weight: 400; }
+/* The label is plain and large enough to be read first (v0.18.2): it says what the big word below is. */
+.today h2.wod { font-size: 22px; font-weight: 700; letter-spacing: -.01em; color: var(--ac); }
+.wod .date { font-weight: 400; color: var(--mu); font-size: 15px; }
 .date { margin-left: 10px; letter-spacing: 0; text-transform: none; font-size: 13px; }
-.tw { margin: 10px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.tw { margin: 16px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .twl { font-size: clamp(44px, 7vw, 88px); font-weight: 700; letter-spacing: -.045em; line-height: 1; border-bottom: 4px solid var(--ac); }
 .tm { font-size: 18px; color: var(--mu); }
 .tm abbr { text-decoration: none; }
