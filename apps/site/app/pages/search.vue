@@ -105,7 +105,7 @@ useHead({ script: [ldScript(webPageLd({ type: "SearchResultsPage", url: `${confi
           <template v-else>“{{ rhyme }}” is not in this dictionary.</template>
         </template>
         <template v-else-if="pattern">
-          <template v-if="!data.pattern">“{{ pattern }}” is too short a pattern: give at least two letters or <b>?</b> marks.</template>
+          <template v-if="!data.pattern">“{{ pattern }}” cannot be searched: give at least two letters or <b>?</b> marks, and at most four <b>*</b>.</template>
           <template v-else-if="data.pattern.kind === 'anagram'">{{ data.total.toLocaleString("en-US") }} {{ data.total === 1 ? "word is" : "words are" }} made of the letters of “{{ data.pattern.shown }}”{{ rhythmText }}<span v-if="!data.total">. Add <b>?</b> or <b>*</b> for a pattern</span>.</template>
           <template v-else>{{ data.total.toLocaleString("en-US") }} {{ data.total === 1 ? "word matches" : "words match" }} “{{ data.pattern.shown }}”{{ rhythmText }}, shortest first.</template>
         </template>

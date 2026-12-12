@@ -115,6 +115,8 @@ the findings are also in the README): one High, three Medium, four Low; six fixe
   dependency update in this release was redone under it.
 - **GitHub actions are pinned to commits** (S2), with Dependabot proposing updates monthly;
   `SECURITY.md` says how to report a problem privately.
+- A pattern may hold at most four `*` (a review of the commit asked for a cap; the worst
+  pattern measured took 20 ms, and the cap keeps it so).
 - A malformed address answers 400, not 500 (R2). The About page says what the limit keeps.
 - For the maintainer (S3): tag and branch rulesets, a reviewer on the `production`
   environment, and Dependabot security updates are GitHub settings, not yet on.

@@ -49,6 +49,8 @@ describe("pattern search: reading the query", () => {
     // Folding removes GLOB's brackets, so a character class cannot reach the database.
     expect(parsePattern("[a-z]*zz")?.glob).toBe("az*zz");
     expect(parsePattern("   ")).toBeNull();
+    expect(parsePattern("*a*b*c*d")?.glob).toBe("*a*b*c*d");
+    expect(parsePattern("*a*b*c*d*e")).toBeNull();
   });
 });
 

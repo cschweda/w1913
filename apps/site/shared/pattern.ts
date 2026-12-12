@@ -19,8 +19,13 @@ export interface Pattern { kind: "pattern" | "anagram"; shown: string; glob?: st
  * Rule: wildcards are kept ("?" and "*"; "_" and "." are also read as "?"),
  * everything else is folded as a headword is. With a wildcard the query is a
  * pattern; without one it asks for anagrams. A pattern needs at least two
- * letters or "?" besides its "*", so "*" alone cannot list the dictionary.
+ * letters or "?" besides its "*", so "*" alone cannot list the dictionary,
+ * and may hold at most four "*": each one is a place the matcher may have to
+ * try again, and no real question about a word's letters needs more. (The
+ * worst pattern measured, nineteen "*", took 20 ms over every spelling, since
+ * no spelling is longer than 35 letters; the cap keeps it that way.)
  */
+export const MAX_STARS = 4;
 export function parsePattern(q: string): Pattern | null {
   const raw = q.trim().slice(0, 40).replace(/[_.]/g, "?");
   if (!raw) return null;
@@ -31,6 +36,7 @@ export function parsePattern(q: string): Pattern | null {
   const parts = raw.split(/([?*]+)/).map((p) => (/^[?*]+$/.test(p) ? p.replace(/\*+/g, "*") : foldForCompare(p)));
   const glob = parts.join("").replace(/\*+/g, "*");
   if (glob.replace(/\*/g, "").length < 2) return null;
+  if (glob.split("*").length - 1 > MAX_STARS) return null;
   // GLOB's own special character besides ? and *; a folded spelling never has one.
   if (/[[\]]/.test(glob)) return null;
   return { kind: "pattern", shown: glob, glob };
