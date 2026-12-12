@@ -1,0 +1,15 @@
+{
+  "name": "w1913-search-tools",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A prototype of search by meaning. Run on a developer's machine; nothing here ships to the browser or runs in a deploy.",
+  "type": "module",
+  "scripts": {
+    "embed": "node src/embed.ts",
+    "ask": "node src/ask.ts",
+    "score": "node src/score.ts"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "3.8.1"
+  }
+}

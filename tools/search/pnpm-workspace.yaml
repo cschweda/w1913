@@ -1,0 +1,13 @@
+# tools/search is installed on its own, not with the main workspace: the
+# model's runtime is large, and neither CI nor the site build needs it.
+packages: []
+minimumReleaseAge: 10080
+allowBuilds:
+  onnxruntime-node: true
+  protobufjs: false
+  sharp: false
+# Patched versions of two packages the model's runtime brings in (GitHub's
+# security alerts, Dec 2026). Neither does any work here.
+overrides:
+  tar: ">=8.0.2"
+  sharp: ">=0.35.5"
