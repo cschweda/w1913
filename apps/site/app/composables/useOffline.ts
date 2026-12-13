@@ -52,7 +52,11 @@ export function useOffline() {
   const state = useState<"off" | "saving" | "on" | "error">("offline-state", () => "off");
   const progress = useState("offline-progress", () => ({ done: 0, total: 0 }));
   const message = useState("offline-message", () => "");
+  /** Set when the saved copy has just been refreshed after a release: the layout shows it once (v0.21.2). */
+  const updated = useState("offline-updated", () => "");
   const build = useRuntimeConfig().app.buildId as string;
+  // Read here, not later: after an await a composable has lost its place.
+  const version = useRuntimeConfig().public.version as string;
 
   /** The site's own files: the shell, everything it names, everything this page has loaded, and the fonts and icons. */
   async function saveApp() {
@@ -132,6 +136,9 @@ export function useOffline() {
           await caches.delete(ASSETS);
           await saveApp();
           localStorage.setItem(FLAG, JSON.stringify({ edition: config.edition.version, build, saved: new Date().toISOString() } satisfies Flag));
+          updated.value = flag.edition !== config.edition.version
+            ? `The copy kept on this device has been updated: W1913 ${version}, with a newer edition of the dictionary (${config.edition.version}).`
+            : `The copy kept on this device has been updated to W1913 ${version}.`;
         } catch {
           // Still offline-capable with the older copy; the next visit tries again.
         }
@@ -139,5 +146,5 @@ export function useOffline() {
     }
   });
 
-  return { supported, state, progress, message, keep, remove };
+  return { supported, state, progress, message, updated, keep, remove };
 }

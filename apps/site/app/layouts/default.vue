@@ -5,7 +5,7 @@ const version = useRuntimeConfig().public.version as string;
 const repo = config.site.repo;
 const workshop = config.site.workshop;
 // For a visitor who keeps the dictionary on their device: refresh the saved copy after a release (useOffline.ts). Otherwise it does nothing.
-useOffline();
+const { updated } = useOffline();
 </script>
 
 <template>
@@ -30,6 +30,10 @@ useOffline();
         and attitudes may have changed since.
       </p>
     </footer>
+    <!-- Always in the page, so a screen reader announces the text when it arrives. -->
+    <div class="upd" role="status">
+      <p v-if="updated" class="updin">{{ updated }} <button type="button" class="btn updok" @click="updated = ''">OK</button></p>
+    </div>
     <SelectionLookup />
     <UnusualPreview />
   </div>
@@ -44,4 +48,7 @@ useOffline();
 .links a { border-bottom: 1px solid var(--ac); min-height: 44px; box-sizing: border-box; align-items: flex-end; padding-bottom: 7px; }
 .skip { position: absolute; left: 8px; top: -60px; z-index: 50; padding: 10px 14px; background: var(--fg); color: var(--bg); }
 .skip:focus { top: 8px; }
+.upd { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 40; display: flex; justify-content: center; pointer-events: none; }
+.updin { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; max-width: 720px; margin: 0; padding: 12px 16px; background: var(--bg); color: var(--fg); border: 1px solid var(--fg); border-left: 6px solid var(--ac); font-size: 15px; line-height: 1.4; }
+.updok { min-height: 36px; }
 </style>

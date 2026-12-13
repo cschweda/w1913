@@ -167,6 +167,11 @@ describe.skipIf(!existsSync(file))("v0.18.0 features against the database", () =
     const essay = db.prepare("SELECT html FROM essays WHERE from_slug = 'abash'").get() as { html: string };
     expect(essay.html).toMatch(/<blockquote class="qt">.*Satan stood/s);
   });
+  it("gives the Read page each entry's sound and recording (v0.21.2)", () => {
+    const saucy = openAt(db, "saucy")!.words[0]!.entries[0]!;
+    expect(saucy.sounds).toBe("SAW-see");
+    expect(saucy.clip).toMatch(/^[0-9a-f]{16}$/);
+  });
   it("lists pages for the sitemap at the address each really has", () => {
     // A dictionary word that is also a site address (check, search, origins) lives under /w/.
     const reserved = (db.prepare("SELECT slug FROM pages").all() as { slug: string }[]).filter((p) => (config.reservedWords as readonly string[]).includes(p.slug));

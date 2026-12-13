@@ -17,6 +17,18 @@ Design history (Drafts 2–5.5) is kept in DESIGN.md §9.
 
 ## [Unreleased]
 
+## [0.21.2] - 2026-12-13
+
+### Added
+
+- **The Read page shows each word as its own page does**: the word plainly, its syllables
+  with the stress marked, how it sounds (modern American, CMU), and a **Say it** button. One
+  choice of the three voices at the top of the page serves every button on it. A word with
+  no recording is read by the device's own voice, labelled as a guess, as elsewhere.
+- **A notice when the copy kept on a device has been updated.** The saved copy was already
+  refreshed quietly after a release; now a small notice says so, with the version and, when
+  the dictionary itself changed, the edition. It stays until dismissed.
+
 ## [0.21.1] - 2026-12-13
 
 ### Added
@@ -852,7 +864,8 @@ First public release: w1913.com.
   p. ...]"), variants separated by spaces are split, a form ends at ". " when there is no part of
   speech, and a long header form no longer replaces the headword. Parser version 0.1.1.
 
-[Unreleased]: https://github.com/cschweda/w1913/compare/v0.21.1...HEAD
+[Unreleased]: https://github.com/cschweda/w1913/compare/v0.21.2...HEAD
+[0.21.2]: https://github.com/cschweda/w1913/compare/v0.21.1...v0.21.2
 [0.21.1]: https://github.com/cschweda/w1913/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/cschweda/w1913/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/cschweda/w1913/compare/v0.19.1...v0.20.0
