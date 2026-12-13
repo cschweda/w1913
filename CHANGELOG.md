@@ -17,6 +17,15 @@ Design history (Drafts 2–5.5) is kept in DESIGN.md §9.
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-13
+
+### Added
+
+- **The home page offers every kind of search**: above its search box are the same choices
+  as on the search page (by meaning, words in definitions, synonyms, rhymes, letters and
+  patterns, words in quotations). It always starts on "A word", the one-step lookup with
+  suggestions; the others open their results on the search page.
+
 ## [0.21.0] - 2026-12-13
 
 Search by meaning.
@@ -843,7 +852,8 @@ First public release: w1913.com.
   p. ...]"), variants separated by spaces are split, a form ends at ". " when there is no part of
   speech, and a long header form no longer replaces the headword. Parser version 0.1.1.
 
-[Unreleased]: https://github.com/cschweda/w1913/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/cschweda/w1913/compare/v0.21.1...HEAD
+[0.21.1]: https://github.com/cschweda/w1913/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/cschweda/w1913/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/cschweda/w1913/compare/v0.19.1...v0.20.0
 [0.19.1]: https://github.com/cschweda/w1913/compare/v0.19.0...v0.19.1
