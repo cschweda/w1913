@@ -9,7 +9,7 @@ import type { Phones } from "./sounds.ts";
 export const AUDIO_BASE = "https://audio.w1913.com";
 
 /** Part of every clip name: raise it when the mapping or the cutting changes, so an old clip is never played by mistake. */
-export const AUDIO_VERSION = 1;
+export const AUDIO_VERSION = 2;
 
 export interface Voice { id: string; name: string; model: string; speed: number }
 /** Voices of the open-source Kokoro model, chosen by ear on 12 Dec 2026 (Heart and Bella are American, Emma British), shown as "Voice 1" to "Voice 3" so a word can be heard more than one way. The first is the default. */

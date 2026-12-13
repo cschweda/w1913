@@ -14,6 +14,7 @@ import { KokoroTTS } from "kokoro-js";
 import config from "../../../w1913.config.ts";
 import { VOICES, clipPath, toModelPhones } from "../../../apps/site/shared/audio.ts";
 import { agreeing, parseCmu, spoken, type Phones } from "../../../apps/site/shared/sounds.ts";
+import { shape } from "./shape.ts";
 
 const MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
 const repo = path.resolve(import.meta.dirname, "../../..");
@@ -53,26 +54,6 @@ else if (sample) { const step = Math.max(1, Math.floor(todo.length / sample)); t
 if (process.argv.includes("--reverse")) todo.reverse();
 console.log(`${byPhones.size} distinct pronunciations in edition ${config.edition.version}; making ${todo.length} in ${voices.map((v) => v.id).join(", ")}`);
 
-/** Where the word starts and ends in the model's output: it breathes in first, and trails off after. */
-function cut(samples: Float32Array, rate: number): { from: number; to: number } {
-  const frame = Math.round(rate / 100); // 10 ms
-  const count = Math.floor(samples.length / frame);
-  const rms: number[] = [];
-  for (let f = 0; f < count; f++) {
-    let sum = 0;
-    for (let i = f * frame; i < (f + 1) * frame; i++) sum += samples[i]! * samples[i]!;
-    rms.push(Math.sqrt(sum / frame));
-  }
-  const peak = Math.max(...rms);
-  const loud = (f: number, share: number) => rms[f]! >= share * peak;
-  // The start is where the sound first holds a tenth of its peak; the end is where it last rises above a two-hundredth (a final s is very quiet).
-  let start = 0;
-  while (start < count - 3 && !(loud(start, 0.1) && loud(start + 1, 0.1) && loud(start + 2, 0.1))) start++;
-  let end = count - 1;
-  while (end > start && !loud(end, 0.005)) end--;
-  return { from: Math.max(0, start * frame - Math.round(0.015 * rate)), to: Math.min(samples.length, (end + 1) * frame + Math.round(0.16 * rate)) };
-}
-
 /**
  * Writes the clip beside its final name and renames it when it is whole, so a
  * clip that exists is always complete. ffmpeg has been seen to hang on a clip
@@ -96,6 +77,8 @@ const tts = await KokoroTTS.from_pretrained(MODEL, { dtype: "fp32", device: "cpu
 const started = Date.now();
 let made = 0;
 let kept = 0;
+/** How many clips each repair in shape.ts changed, for the log. */
+const repairs: Record<string, number> = {};
 const rows: { words: string[]; phones: string; model: string; clips: Record<string, string> }[] = [];
 for (const { phones, words } of todo) {
   const model = toModelPhones(phones);
@@ -109,14 +92,23 @@ for (const { phones, words } of todo) {
     clips[voice.id] = rel;
     const file = path.join(outRoot, rel);
     if (existsSync(file)) { kept++; continue; }
-    const audio = await tts.generate_from_ids(input_ids, { voice: voice.model, speed: voice.speed });
-    const { from, to } = cut(audio.audio as Float32Array, audio.sampling_rate as number);
-    writeMp3((audio.audio as Float32Array).subarray(from, to), audio.sampling_rate as number, file);
+    // The model is given a full stop after the sounds, so it knows the word is the whole utterance (shape.ts).
+    let rate = 24000;
+    const say = async (text: string) => {
+      const audio = await tts.generate_from_ids(tts.tokenizer(text, { truncation: true }).input_ids, { voice: voice.model, speed: voice.speed });
+      rate = audio.sampling_rate as number;
+      return audio.audio as Float32Array;
+    };
+    const shaped = await shape(say, model, phones, rate);
+    if (shaped.opening) repairs[`opening ${shaped.opening}`] = (repairs[`opening ${shaped.opening}`] ?? 0) + 1;
+    if (shaped.ending) repairs[`ending ${shaped.ending}`] = (repairs[`ending ${shaped.ending}`] ?? 0) + 1;
+    writeMp3(shaped.samples, rate, file);
     made++;
     if (made % 500 === 0) console.log(`  ${made} made, ${((Date.now() - started) / made).toFixed(0)} ms each`);
   }
   rows.push({ words: [...words], phones: phones.join(" "), model, clips });
 }
+console.log(`Repairs: ${Object.entries(repairs).map(([k, n]) => `${k} ${n}`).join(", ") || "none"}`);
 console.log(`${made} clips made${made ? ` (${((Date.now() - started) / made).toFixed(0)} ms each)` : ""}, ${kept} already there, in ${outRoot}`);
 
 // A page to listen to what was just made (samples and spot checks; not for the full run).
