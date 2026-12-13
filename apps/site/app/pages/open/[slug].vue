@@ -66,7 +66,7 @@ useHead({ link: [{ rel: "canonical", href: `${config.site.url}/open/${slug.value
           <abbr v-if="e.pos" :title="e.pos_title ?? undefined">{{ e.pos }}</abbr>
         </h2>
         <div class="pron">
-          <SayIt v-if="says(w.entries, i)" bare :word="e.headword" :clip="e.clip" :slug="w.slug" class="rsay" />
+          <SayIt v-if="says(w.entries, i)" bare :word="e.headword" :clip="e.clip" :slug="w.slug" :guessed="!!e.sounds_guess" class="rsay" />
           <p class="pros">
             <span v-if="prosody[e.id] && prosody[e.id]!.syllables.length > 1" aria-hidden="true" class="syls">
               <template v-for="(s, k) in prosody[e.id]!.syllables" :key="k"><span v-if="k" class="dot">·</span><span :class="['syl', `s${s.stress}`]">{{ s.text }}</span></template>

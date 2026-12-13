@@ -5,7 +5,8 @@
 // visitor's own device reads the spelling (Web Speech API), which is a guess,
 // and the caption says so. Hidden where there is neither.
 // `bare`: the button alone, where the page shows the choice of voice once for all its words (the Read page).
-const props = defineProps<{ word: string; clip?: string | null; slug?: string; bare?: boolean }>();
+// `guessed`: the recording's sounds were worked out from the spelling (counted with the play).
+const props = defineProps<{ word: string; clip?: string | null; slug?: string; bare?: boolean; guessed?: boolean }>();
 const { playing, play, stop } = useVoice();
 /** The device's voice is in use for this word: no recording, or it could not be played. */
 const guessing = ref(!props.clip);
@@ -43,7 +44,7 @@ const active = computed(() => speaking.value || (!!props.clip && playing.value =
 async function say() {
   if (props.clip && playing.value === props.clip) return stop();
   if (props.clip && !speaking.value) {
-    if (await play(props.clip, props.slug)) { guessing.value = false; return; }
+    if (await play(props.clip, props.slug, props.guessed)) { guessing.value = false; return; }
     guessing.value = true;
     if (!supported.value) return;
   }
@@ -57,6 +58,7 @@ async function say() {
   u.onend = u.onerror = () => { speaking.value = false; };
   speaking.value = true;
   synth.speak(u);
+  track("Say it", { voice: "device", source: "device" });
 }
 </script>
 

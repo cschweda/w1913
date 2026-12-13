@@ -40,6 +40,10 @@ Three headwords in four can now be heard.
   the site; the path, which for an entry is the word, is sent. The About page's Privacy
   section and the README say so: "the words you look up are not logged" is no longer said of
   the site as a whole, only of the site's own server.
+- **Four goals for Plausible** (`app/utils/track.ts`), for what the page counts cannot show:
+  "Search" and "Search: no results" (property `kind`: word, meaning, defs, like, rhyme,
+  pattern, quotes), "Say it" (`voice`: heart, bella, emma or device; `source`: cmu, guess or
+  device) and "Save on this device". Only these fixed words are sent, never what was typed.
 
 ### Changed
 

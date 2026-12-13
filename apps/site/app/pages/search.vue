@@ -47,6 +47,16 @@ const rhythmText = computed(() => {
 const here = (extra: Record<string, string | number>) => ({ path: "/search", query: { ...(pattern.value ? { pattern: pattern.value } : rhyme.value ? { rhyme: rhyme.value } : like.value ? { like: like.value } : { q: q.value }), ...(syl.value ? { syl: syl.value } : {}), ...(stress.value ? { stress: stress.value } : {}), ...(inQuotes.value ? { in: "quotes" } : {}), ...(authorQ.value ? { author: authorQ.value } : {}), ...extra } });
 const marked = (m: string | null, fallback: string) => (m ? m.replace(/\*/g, "·").replace(/"/g, "″").replace(/`/g, "′") : fallback);
 
+// Counted for Plausible (utils/track.ts): each new search once, by its kind, and again if it finds nothing. Never what was typed.
+const counted = computed(() => (active.value && page.value === 1 ? `${modeOf()}|${meaning.value || pattern.value || rhyme.value || like.value || q.value}|${syl.value}|${stress.value}|${authorQ.value}` : ""));
+onMounted(() => {
+  watch(counted, (key) => { if (key) track("Search", { kind: modeOf() }); }, { immediate: true });
+  // "No results" waits for the answer itself: a new answer, for a search that is counted, with nothing in it.
+  watch(data, (d) => {
+    if (counted.value && d && d.total === 0 && d.meaning !== "unavailable" && d.meaning !== "busy") track("Search: no results", { kind: modeOf() });
+  }, { immediate: true });
+});
+
 function submit() {
   const v = input.value.trim();
   if (!v) return;

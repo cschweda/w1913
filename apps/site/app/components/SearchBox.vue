@@ -60,6 +60,7 @@ async function go(item: Item | undefined) {
   selected.value = undefined;
   term.value = "";
   items.value = [];
+  track("Search", { kind: "word" });
   await navigateTo(item.anchor ? { path: entryPath(item.slug), hash: `#${item.anchor}` } : entryPath(item.slug));
 }
 
@@ -72,6 +73,7 @@ async function freeText(q: string) {
     await navigateTo({ path: "/search", query: { [current.value.param]: text, ...(mode.value === "quotes" ? { in: "quotes" } : {}) } });
     return;
   }
+  track("Search", { kind: "word" });
   // The server says which page is closest (/_w/go). Fixed in v0.18.0: this
   // used to follow /w/go inside the site, which the router reads as the
   // entry for "go", so Enter and the Look up button opened "Go".

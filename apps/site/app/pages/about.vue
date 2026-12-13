@@ -118,8 +118,9 @@ useHead({ script: [ldScript(webPageLd({ type: "AboutPage", url: `${config.site.u
     <p>
       Visits are counted with <a href="https://plausible.io/data-policy" rel="noopener">Plausible</a>, which uses no cookies and
       keeps nothing in your browser. It is told which page was opened (for an entry, that is the word), the site you came from,
-      and your browser, device type and country, and it cannot tell one day's visitor from the next. What you type into a
-      search is not sent to it. The site's own server keeps no log of the words you look up.
+      and your browser, device type and country, and it cannot tell one day's visitor from the next. It also counts four things done on a page: a search (which
+      kind, and whether it found anything), a press of “Say it” (which voice), and saving the dictionary on a device. What you
+      type into a search is not sent to it. The site's own server keeps no log of the words you look up.
     </p>
     <p>
       The recorded pronunciations are plain files on <code>audio.w1913.com</code>, the same server as the site, and its request

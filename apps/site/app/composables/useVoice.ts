@@ -83,9 +83,11 @@ export function useVoice() {
   /**
    * Plays a clip in the chosen voice: from the network, or with no network
    * from the copy kept on the device. Resolves false if it cannot be played,
-   * so the caller can fall back. `slug` is the word it belongs to.
+   * so the caller can fall back. `slug` is the word it belongs to; `guessed`
+   * says the sounds were worked out from the spelling (for the count of plays).
    */
-  async function play(clip: string, slug?: string): Promise<boolean> {
+  async function play(clip: string, slug?: string, guessed = false): Promise<boolean> {
+    const counted = (ok: boolean) => { if (ok) track("Say it", { voice: voice.value, source: guessed ? "guess" : "cmu" }); return ok; };
     stop();
     playing.value = clip;
     const url = clipUrl(clip, voice.value);
@@ -98,13 +100,13 @@ export function useVoice() {
     };
     if (navigator.onLine !== false && (await start(url))) {
       if (keeping()) void keep(url, clip, slug);
-      return true;
+      return counted(true);
     }
     const blob = await kept(clip, voice.value);
     if (!blob) { playing.value = null; return false; }
     playing.value = clip;
     blobUrl = URL.createObjectURL(blob);
-    return start(blobUrl);
+    return counted(await start(blobUrl));
   }
   return { voice, voices: VOICES, playing, choose, play, stop };
 }

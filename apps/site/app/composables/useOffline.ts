@@ -106,6 +106,7 @@ export function useOffline() {
       localStorage.setItem(FLAG, JSON.stringify({ edition: config.edition.version, build, saved: new Date().toISOString() } satisfies Flag));
       state.value = "on";
       message.value = "The dictionary is on this device. Words now open without a connection.";
+      track("Save on this device");
     } catch (err) {
       state.value = "error";
       message.value = `Could not finish saving (${(err as Error).message}). Check the connection and try again.`;
