@@ -53,6 +53,14 @@ Three headwords in four can now be heard.
   words CMU's own pronunciation: a primary stress in common is enough where the 1913 marks
   two (*oversea*); "-sm" and "-ically" are counted the 1913's way (*criticism*,
   *organically*); and "wh" said as "w" or "hw" counts as one pronunciation (*whale*).
+- **Every recording is made again (audio version 2).** Heard on 13 December 2026: quiet first
+  consonants were being trimmed off ("ace" for "case"), very short words stumbled ("a-key"),
+  an opening f or s sometimes began with a moment of voice ("vish" for "fish"), and a voiced
+  sound sometimes followed the last consonant ("thick-ah", "red-a"). The cutting now starts
+  where the sound first reaches a fiftieth of its peak, the model is given a full stop after
+  the sounds, and `tools/audio/src/shape.ts` finds and repairs the last two faults. Each
+  repair was checked by ear in all three voices. Clip names change, so no browser keeps an
+  old one.
 - **Words beginning "un-" are said with the "un" of "undo".** The voices say an unstressed
   "uh" as the weak vowel of "sofa", which before an n was heard as "in-" (*unplumb* sounded
   like "in-plumb"). Headwords beginning "un-" whose pronunciation opens that way are now
