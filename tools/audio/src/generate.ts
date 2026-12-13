@@ -15,6 +15,7 @@ import config from "../../../w1913.config.ts";
 import { VOICES, clipPath, toModelPhones } from "../../../apps/site/shared/audio.ts";
 import { agreeing, parseCmu, spoken, type Phones } from "../../../apps/site/shared/sounds.ts";
 import { shape } from "./shape.ts";
+import { OVERRIDES } from "./overrides.ts";
 
 const MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
 const repo = path.resolve(import.meta.dirname, "../../..");
@@ -99,7 +100,7 @@ for (const { phones, words } of todo) {
       rate = audio.sampling_rate as number;
       return audio.audio as Float32Array;
     };
-    const shaped = await shape(say, model, phones, rate);
+    const shaped = await shape(say, OVERRIDES[`${voice.id}|${phones.join(" ")}`] ?? model, phones, rate);
     if (shaped.opening) repairs[`opening ${shaped.opening}`] = (repairs[`opening ${shaped.opening}`] ?? 0) + 1;
     if (shaped.ending) repairs[`ending ${shaped.ending}`] = (repairs[`ending ${shaped.ending}`] ?? 0) + 1;
     writeMp3(shaped.samples, rate, file);
