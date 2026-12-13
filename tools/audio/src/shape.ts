@@ -70,8 +70,8 @@ export interface Shaped { samples: Float32Array; opening: "" | "trimmed" | "resa
  * own phone alphabet; `model` is the word in that alphabet and `phones` the
  * same word in CMU's, which says how the word should open and close.
  */
-export async function shape(say: (text: string) => Promise<Float32Array>, model: string, phones: Phones, rate: number): Promise<Shaped> {
-  const first = await say(`${model}.`);
+export async function shape(say: (text: string) => Promise<Float32Array>, model: string, phones: Phones, rate: number, stop = "."): Promise<Shaped> {
+  const first = await say(`${model}${stop}`);
   let src = first;
   let { from, to } = ends(first, rate);
   let opening: Shaped["opening"] = "";
@@ -92,7 +92,7 @@ export async function shape(say: (text: string) => Promise<Float32Array>, model:
       if (hiss >= 5 && n0 - f3 <= 10) { from = n0 * f.frame; opening = "trimmed"; }
       else {
         // Said after a lead-in vowel: the word starts where the vowel's voice gives way to the hiss.
-        const again = await say(`ə ${model}.`);
+        const again = await say(`ə ${model}${stop}`);
         const g = frames(again, rate);
         const s0 = g.rms.findIndex((v) => v >= 0.03 * g.peak);
         let t = s0 + 5;

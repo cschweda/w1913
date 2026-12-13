@@ -78,6 +78,18 @@ function writeMp3(samples: Float32Array, rate: number, file: string) {
   renameSync(part, file);
 }
 
+/**
+ * What follows the sounds, to tell the model the word is over: a full stop.
+ * Emma, though, adds a vowel after a final m, n or ng when the stop is there
+ * ("sachem-ah", 13 Dec 2026) and not when it is absent; so for her, a word of
+ * more than one syllable ending in one of those gets nothing. Not for every
+ * word: without the stop her "key" cannot be understood.
+ */
+function stopFor(voiceId: string, phones: Phones): string {
+  const syllables = phones.filter((p) => /\d$/.test(p)).length;
+  return voiceId === "emma" && syllables > 1 && ["M", "N", "NG"].includes(phones.at(-1)!) ? "" : ".";
+}
+
 const tts = await KokoroTTS.from_pretrained(MODEL, { dtype: "fp32", device: "cpu" });
 const started = Date.now();
 let made = 0;
@@ -104,7 +116,7 @@ for (const { phones, words } of todo) {
       rate = audio.sampling_rate as number;
       return audio.audio as Float32Array;
     };
-    const shaped = await shape(say, OVERRIDES[`${voice.id}|${phones.join(" ")}`] ?? model, phones, rate);
+    const shaped = await shape(say, OVERRIDES[`${voice.id}|${phones.join(" ")}`] ?? model, phones, rate, stopFor(voice.id, phones));
     if (shaped.opening) repairs[`opening ${shaped.opening}`] = (repairs[`opening ${shaped.opening}`] ?? 0) + 1;
     if (shaped.ending) repairs[`ending ${shaped.ending}`] = (repairs[`ending ${shaped.ending}`] ?? 0) + 1;
     writeMp3(shaped.samples, rate, file);

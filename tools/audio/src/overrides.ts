@@ -9,4 +9,6 @@
 export const OVERRIDES: Record<string, string> = {
   // 13 Dec 2026: Heart said "rub-iss-ish". Holding the last sound cures it.
   "heart|R AH1 B IH0 SH": "ɹˈʌbɪʃʃ",
+  // 13 Dec 2026: Bella said "griddle-take". Said as two words with a full stress on "cake", she says "cake".
+  "bella|G R IH1 D AH0 L K EY2 K": "ɡɹˈɪdəl kˈAk",
 };
