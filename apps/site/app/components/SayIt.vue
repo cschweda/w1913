@@ -72,7 +72,7 @@ async function say() {
       </svg>
       <span>{{ active ? "Stop" : "Say it" }}</span><span v-if="bare" class="vh">: {{ word }}</span>
     </button>
-    <VoicePicker v-if="clip && !guessing && !bare" />
+    <VoicePicker v-if="clip && !guessing && !bare" :clip="clip" :slug="slug" :guessed="guessed" />
     <template v-else-if="clip && !guessing" />
     <span v-else class="cap">your device's voice, a guess</span>
   </div>

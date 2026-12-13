@@ -1,12 +1,20 @@
 <script setup lang="ts">
-// The two recorded voices (shared/audio.ts): the choice is kept in this browser.
-const { voice, voices, choose } = useVoice();
+// The recorded voices (shared/audio.ts): the choice is kept in this browser.
+// Where the picker belongs to one word (`clip`), choosing a voice also says the
+// word in it (v0.22.0): pressing a voice is asking to hear it. Where it stands
+// for a whole page of words (several recordings, the Read page) it only chooses.
+const props = defineProps<{ clip?: string | null; slug?: string; guessed?: boolean }>();
+const { voice, voices, choose, play } = useVoice();
+function pick(id: string) {
+  choose(id);
+  if (props.clip) void play(props.clip, props.slug, props.guessed);
+}
 </script>
 
 <template>
   <span class="vp" role="group" aria-label="Recorded voice">
     <span class="cap">voice</span>
-    <button v-for="v in voices" :key="v.id" type="button" :class="['v', { on: voice === v.id }]" :aria-pressed="voice === v.id" @click="choose(v.id)">{{ v.name }}</button>
+    <button v-for="v in voices" :key="v.id" type="button" :class="['v', { on: voice === v.id }]" :aria-pressed="voice === v.id" @click="pick(v.id)">{{ v.name }}</button>
   </span>
 </template>
 

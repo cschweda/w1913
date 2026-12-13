@@ -53,6 +53,9 @@ Three headwords in four can now be heard.
   words CMU's own pronunciation: a primary stress in common is enough where the 1913 marks
   two (*oversea*); "-sm" and "-ically" are counted the 1913's way (*criticism*,
   *organically*); and "wh" said as "w" or "hw" counts as one pronunciation (*whale*).
+- **Pressing a voice says the word in it.** Beside "Say it", choosing Voice 1, 2 or 3 now
+  plays the word in that voice as well as keeping the choice. Where the buttons stand for a
+  whole page (a page with several recordings, the Read page) they still only choose.
 - **Every recording is made again (audio version 2).** Heard on 13 December 2026: quiet first
   consonants were being trimmed off ("ace" for "case"), very short words stumbled ("a-key"),
   an opening f or s sometimes began with a moment of voice ("vish" for "fish"), and a voiced
