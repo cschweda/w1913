@@ -3,11 +3,11 @@
 // Where the picker belongs to one word (`clip`), choosing a voice also says the
 // word in it (v0.22.0): pressing a voice is asking to hear it. Where it stands
 // for a whole page of words (several recordings, the Read page) it only chooses.
-const props = defineProps<{ clip?: string | null; slug?: string; guessed?: boolean }>();
+const props = defineProps<{ clip?: string | null; slug?: string; source?: number }>();
 const { voice, voices, choose, play } = useVoice();
 function pick(id: string) {
   choose(id);
-  if (props.clip) void play(props.clip, props.slug, props.guessed);
+  if (props.clip) void play(props.clip, props.slug, props.source);
 }
 </script>
 

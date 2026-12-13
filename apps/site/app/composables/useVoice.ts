@@ -86,8 +86,8 @@ export function useVoice() {
    * so the caller can fall back. `slug` is the word it belongs to; `guessed`
    * says the sounds were worked out from the spelling (for the count of plays).
    */
-  async function play(clip: string, slug?: string, guessed = false): Promise<boolean> {
-    const counted = (ok: boolean) => { if (ok) track("Say it", { voice: voice.value, source: guessed ? "guess" : "cmu" }); return ok; };
+  async function play(clip: string, slug?: string, source = 0): Promise<boolean> {
+    const counted = (ok: boolean) => { if (ok) track("Say it", { voice: voice.value, source: source === 1 ? "guess" : source === 2 ? "1913" : "cmu" }); return ok; };
     stop();
     playing.value = clip;
     const url = clipUrl(clip, voice.value);

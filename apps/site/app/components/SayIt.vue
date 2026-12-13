@@ -5,8 +5,8 @@
 // visitor's own device reads the spelling (Web Speech API), which is a guess,
 // and the caption says so. Hidden where there is neither.
 // `bare`: the button alone, where the page shows the choice of voice once for all its words (the Read page).
-// `guessed`: the recording's sounds were worked out from the spelling (counted with the play).
-const props = defineProps<{ word: string; clip?: string | null; slug?: string; bare?: boolean; guessed?: boolean }>();
+// `source`: where the recording's sounds come from (0 CMU, 1 a guess from the spelling, 2 the 1913 school dictionary); counted with the play.
+const props = defineProps<{ word: string; clip?: string | null; slug?: string; bare?: boolean; source?: number }>();
 const { playing, play, stop } = useVoice();
 /** The device's voice is in use for this word: no recording, or it could not be played. */
 const guessing = ref(!props.clip);
@@ -44,7 +44,7 @@ const active = computed(() => speaking.value || (!!props.clip && playing.value =
 async function say() {
   if (props.clip && playing.value === props.clip) return stop();
   if (props.clip && !speaking.value) {
-    if (await play(props.clip, props.slug, props.guessed)) { guessing.value = false; return; }
+    if (await play(props.clip, props.slug, props.source)) { guessing.value = false; return; }
     guessing.value = true;
     if (!supported.value) return;
   }
@@ -72,7 +72,7 @@ async function say() {
       </svg>
       <span>{{ active ? "Stop" : "Say it" }}</span><span v-if="bare" class="vh">: {{ word }}</span>
     </button>
-    <VoicePicker v-if="clip && !guessing && !bare" :clip="clip" :slug="slug" :guessed="guessed" />
+    <VoicePicker v-if="clip && !guessing && !bare" :clip="clip" :slug="slug" :source="source" />
     <template v-else-if="clip && !guessing" />
     <span v-else class="cap">your device's voice, a guess</span>
   </div>

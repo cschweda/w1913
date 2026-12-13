@@ -31,6 +31,21 @@ Three headwords in four can now be heard.
   on the same syllable for 95%. 14,493 words where the guess and the 1913 disagree get
   nothing. With these, 75,537 of the 98,365 headwords have a "sounds like" and a recording
   (it was 24,300).
+- **Sounds from a second 1913 book.** *Webster's Secondary-School Dictionary* (G. & C.
+  Merriam Co., 1913; public domain) prints every vowel mark the Gutenberg text of the
+  Unabridged lost. Its pronunciations were read from the Internet Archive's scan (each page
+  twice, independently; 745 disagreements a third time; 257 entries with no two readings
+  alike left out) and turned into sounds the voices can say. 12,509 entries (10,567
+  headwords) now take their "sounds like" and recording from it, each marked "from a 1913
+  school dictionary": 9,561 that were a guess from the spelling, and 2,948 that had nothing.
+  It is used only where the CMU dictionary gives nothing, and only where it agrees with the
+  stress the Unabridged prints. Against the 18,422 words CMU also has, the conversion gives
+  the same consonants and stressed vowel for 84% and the same sounds throughout for 74%.
+  77,826 of the 98,365 headwords can now be heard. The About page credits the book and
+  describes the method; DESIGN.md §2 records it as a second outside source.
+- `tools/secondary` holds the settled readings (`readings.tsv`), the readers' instructions
+  and `build.ts`, which makes `apps/site/data/ssd-w1913.txt`. Plays of these words are
+  counted with `source: 1913`.
 - `tools/audio/src/g2p.ts` makes `apps/site/data/g2p-w1913.txt` (the worked-out sounds, in
   the CMU dictionary's format); `--check` scores the method.
 - **Visits are counted with Plausible.** Its script is loaded from `plausible.io` on

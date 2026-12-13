@@ -66,13 +66,13 @@ useHead({ link: [{ rel: "canonical", href: `${config.site.url}/open/${slug.value
           <abbr v-if="e.pos" :title="e.pos_title ?? undefined">{{ e.pos }}</abbr>
         </h2>
         <div class="pron">
-          <SayIt v-if="says(w.entries, i)" bare :word="e.headword" :clip="e.clip" :slug="w.slug" :guessed="!!e.sounds_guess" class="rsay" />
+          <SayIt v-if="says(w.entries, i)" bare :word="e.headword" :clip="e.clip" :slug="w.slug" :source="e.sounds_guess" class="rsay" />
           <p class="pros">
             <span v-if="prosody[e.id] && prosody[e.id]!.syllables.length > 1" aria-hidden="true" class="syls">
               <template v-for="(s, k) in prosody[e.id]!.syllables" :key="k"><span v-if="k" class="dot">·</span><span :class="['syl', `s${s.stress}`]">{{ s.text }}</span></template>
             </span>
             <span v-if="prosody[e.id]" class="pt">{{ prosody[e.id]!.summary }}</span>
-            <span v-if="e.sounds" class="pt">sounds like <b class="sl">{{ e.sounds }}</b> <span v-if="e.sounds_guess" class="src">(a guess from the spelling: <NuxtLink to="/about#sounds" class="x">how</NuxtLink>)</span><span v-else class="src">(modern American, <NuxtLink to="/about#sounds" class="x">CMU</NuxtLink>)</span></span>
+            <span v-if="e.sounds" class="pt">sounds like <b class="sl">{{ e.sounds }}</b> <span v-if="e.sounds_guess === 1" class="src">(a guess from the spelling: <NuxtLink to="/about#sounds" class="x">how</NuxtLink>)</span><span v-else-if="e.sounds_guess === 2" class="src">(from a 1913 school dictionary: <NuxtLink to="/about#school" class="x">how</NuxtLink>)</span><span v-else class="src">(modern American, <NuxtLink to="/about#sounds" class="x">CMU</NuxtLink>)</span></span>
           </p>
         </div>
         <!-- Rendered at import from the edition (shared/render.ts); all text escaped there. -->

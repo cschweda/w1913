@@ -72,8 +72,12 @@ const cmu = existsSync(cmuFile) ? parseCmu(readFileSync(cmuFile, "utf8")) : new 
 // Sounds worked out from the spelling for words CMU does not list (v0.22.0; tools/audio/src/g2p.ts): a guess, and labelled so.
 const g2pFile = path.join(here, "../data/g2p-w1913.txt");
 const g2p = existsSync(g2pFile) ? parseCmu(readFileSync(g2pFile, "utf8")) : new Map();
+// Sounds from the respellings of Webster's Secondary-School Dictionary, 1913 (v0.22.0; tools/secondary): period, and labelled so.
+const ssdFile = path.join(here, "../data/ssd-w1913.txt");
+const ssd = existsSync(ssdFile) ? parseCmu(readFileSync(ssdFile, "utf8")) : new Map();
 let soundsCount = 0;
 let guessCount = 0;
+let schoolCount = 0;
 /** The CMU pronunciation of an entry's headword, when CMU has it and agrees with the 1913's stress. */
 const cmuOf = (e: Entry) => {
   const w = e.headword.toLowerCase();
@@ -84,14 +88,22 @@ const guessOf = (e: Entry) => {
   const w = e.headword.toLowerCase();
   return !cmu.has(w) && /^[a-z']+$/.test(w) ? spoken(agreeing(g2p.get(w), e.prosody?.stress ?? null, w), w) : null;
 };
-/** What is shown and recorded: CMU's pronunciation, else the guess. Rhymes use CMU's only. */
-const pronOf = (e: Entry) => cmuOf(e) ?? guessOf(e);
+/** The school dictionary's pronunciation, held to the same rule as CMU's: it must agree with the Unabridged's stress for this entry. */
+const schoolOf = (e: Entry) => {
+  const w = e.headword.toLowerCase();
+  return /^[a-z']+$/.test(w) ? spoken(agreeing(ssd.get(w), e.prosody?.stress ?? null, w), w) : null;
+};
+/** Where an entry's sounds come from: 0 CMU (or none), 2 the 1913 school dictionary, 1 a guess from the spelling. */
+const sourceOf = (e: Entry) => (cmuOf(e) ? 0 : schoolOf(e) ? 2 : guessOf(e) ? 1 : 0);
+/** What is shown and recorded: CMU's pronunciation, else the school dictionary's, else the guess. Rhymes use CMU's only. */
+const pronOf = (e: Entry) => cmuOf(e) ?? schoolOf(e) ?? guessOf(e);
 /** The sound-it-out spelling ("suh-BLYME"). */
 const soundsOf = (e: Entry) => {
   const p = pronOf(e);
   if (!p) return null;
   soundsCount++;
-  if (!cmuOf(e)) guessCount++;
+  if (sourceOf(e) === 1) guessCount++;
+  if (sourceOf(e) === 2) schoolCount++;
   return respell(p);
 };
 /** The recorded pronunciation's clip name (shared/audio.ts; tools/audio makes the clips): wherever there is a "sounds like". */
@@ -289,7 +301,7 @@ db.transaction(() => {
     const anchor = anchorOf.get(e.id)!;
     insEntry.run({
       id: e.id, slug, ord: e.ord, homograph_no: Number(e.id.match(/-(\d+)$/)![1]), anchor,
-      headword: e.headword, headword_marked: e.marked, sounds: soundsOf(e), sounds_guess: !cmuOf(e) && guessOf(e) ? 1 : 0, clip: clipOf(e), rhyme_key: rhymeKeyOf(e), spell_key: spellKeyOf(e), rhyme_syl: rhymeSylOf(e), syllables: e.prosody?.syllables ?? null, stress: e.prosody?.stress ?? null, pos: e.pos, pos_title: e.pos ? posTitle(e.pos) : null,
+      headword: e.headword, headword_marked: e.marked, sounds: soundsOf(e), sounds_guess: sourceOf(e), clip: clipOf(e), rhyme_key: rhymeKeyOf(e), spell_key: spellKeyOf(e), rhyme_syl: rhymeSylOf(e), syllables: e.prosody?.syllables ?? null, stress: e.prosody?.stress ?? null, pos: e.pos, pos_title: e.pos ? posTitle(e.pos) : null,
       letter: (foldForCompare(e.headword)[0] ?? "#").toUpperCase(),
       sense_count: e.senses.filter((s) => s.n !== null).length,
       meta_html: metaHtml(e, locate), body_html: bodyHtml(e, locate, anchor, unusualFor(e), slug), text: e.text, summary: summaryOf(e), first_sense: firstSenseOf(e),
@@ -559,5 +571,5 @@ renameSync(tmp, dbPath);
 }
 // A slug that folds two different spellings together would make a page show
 // entries that do not match its headword; report it rather than hide it.
-console.log(`Imported edition ${manifest.version}: ${entries.length} entries, ${pages.size} pages, ${[...backlinks.values()].reduce((a, m) => a + m.size, 0)} backlinks, ${unusualMarked} unusual words, ${cardOk} card_ok entries, ${phraseCount} phrases, ${soundsCount} "sounds like" (${guessCount} a guess from the spelling), in ${Math.round(performance.now() - t0)} ms`);
+console.log(`Imported edition ${manifest.version}: ${entries.length} entries, ${pages.size} pages, ${[...backlinks.values()].reduce((a, m) => a + m.size, 0)} backlinks, ${unusualMarked} unusual words, ${cardOk} card_ok entries, ${phraseCount} phrases, ${soundsCount} "sounds like" (${schoolCount} from the 1913 school dictionary, ${guessCount} a guess from the spelling), in ${Math.round(performance.now() - t0)} ms`);
 console.log(`  ${dbPath}`);

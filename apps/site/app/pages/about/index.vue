@@ -72,6 +72,25 @@ useHead({ script: [ldScript(webPageLd({ type: "AboutPage", url: `${config.site.u
       ten, and puts the main stress on the same syllable for nineteen in twenty; most misses are an unstressed vowel. Where the
       guess and the 1913's stress disagree, the word has no "sounds like" at all.
     </p>
+    <h2 id="school">A 1913 school dictionary</h2>
+    <p>
+      For about 12,500 entries the sounds come from 1913 after all, by way of a second book:
+      <a href="https://archive.org/details/websterssecondar0000unse_h0c0" class="x"><i>Webster's Secondary-School Dictionary</i></a>
+      (G. &amp; C. Merriam Co., 1913; public domain), abridged from the same publisher's unabridged dictionary and printed with
+      every vowel marked (<i>avatar</i>: ăv″ȧ-tär′). It is used where CMU has nothing that agrees with the 1913's stress, in
+      place of a guess, and each such word says "from a 1913 school dictionary" beside it.
+    </p>
+    <p>
+      The marks were read from the Internet Archive's scan by an AI model (Claude), ahead of time and not when you look a word
+      up. Every page was read twice, independently. The two readings gave the same marks for 93 entries in 100; where they
+      differed only in the weight of an accent the difference was settled by rule, and the remaining 745 entries were read a
+      third time from an enlarged picture. The 257 that still had no two readings alike are not used. The marks are then turned
+      into the same sound symbols CMU uses, so the recorded voices can say them: said in modern American sounds, then, but with
+      the vowels and stress the 1913 book prints. Tried on the 18,422 words both sources have, the result matches CMU in every
+      consonant and in the stressed vowel for 84 words in 100, and in every sound for 74. As with CMU, a word is kept only
+      where it agrees with the stress this dictionary prints. No reading of 32,000 entries is free of slips: if a word sounds
+      wrong, <a :href="config.site.repo + '/issues'" class="x">say so</a>.
+    </p>
     <h2>Licence</h2>
     <p>
       The text is in the public domain. Our structured edition of it is dedicated to the public domain under CC0 1.0,

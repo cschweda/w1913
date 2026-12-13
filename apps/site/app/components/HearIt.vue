@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // One entry's recorded pronunciation (shared/audio.ts): shown beside "sounds
 // like" where a page has more than one, as "record" the noun and the verb do.
-const props = defineProps<{ clip: string; word: string; slug?: string; guessed?: boolean }>();
+const props = defineProps<{ clip: string; word: string; slug?: string; source?: number }>();
 const { playing, play, stop } = useVoice();
 const on = computed(() => playing.value === props.clip);
 const failed = ref(false);
 async function toggle() {
   if (on.value) return stop();
-  failed.value = !(await play(props.clip, props.slug, props.guessed));
+  failed.value = !(await play(props.clip, props.slug, props.source));
 }
 </script>
 
