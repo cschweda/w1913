@@ -11,6 +11,6 @@ export const OVERRIDES: Record<string, string> = {
   "heart|R AH1 B IH0 SH": "ɹˈʌbɪʃʃ",
   // 13 Dec 2026: Bella said "griddle-take". Said as two words with a full stress on "cake", she says "cake".
   "bella|G R IH1 D AH0 L K EY2 K": "ɡɹˈɪdəl kˈAk",
-  // 13 Dec 2026: Heart said "griddle-take" eleven ways; with a breath after the k she says "cake".
-  "heart|G R IH1 D AH0 L K EY2 K": "ɡɹˈɪdəl kʰˈAk",
+  // 13 Dec 2026: Heart said "griddle-take" eleven ways. Given "griddo cake" she says "griddlecake" best (judged by ear, over a breathy k).
+  "heart|G R IH1 D AH0 L K EY2 K": "ɡɹˈɪdoʊ kˈAk",
 };
