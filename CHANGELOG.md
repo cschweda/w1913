@@ -44,6 +44,8 @@ Three headwords in four can now be heard.
   "Search" and "Search: no results" (property `kind`: word, meaning, defs, like, rhyme,
   pattern, quotes), "Say it" (`voice`: heart, bella, emma or device; `source`: cmu, guess or
   device) and "Save on this device". Only these fixed words are sent, never what was typed.
+  A fifth, "404", is sent from the not-found page, so the words asked for and not in the
+  dictionary can be seen by their addresses.
 
 ### Changed
 

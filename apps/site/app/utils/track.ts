@@ -7,7 +7,8 @@
 //   Search: no results    kind: as above
 //   Say it                voice: heart | bella | emma | device;  source: cmu | guess | device
 //   Save on this device
-export type Goal = "Search" | "Search: no results" | "Say it" | "Save on this device";
+//   404                   a page that is not there (error.vue); its address, as with any page, is the word asked for
+export type Goal = "Search" | "Search: no results" | "Say it" | "Save on this device" | "404";
 
 export function track(goal: Goal, props?: Record<string, string>): void {
   if (!import.meta.client) return;

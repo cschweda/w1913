@@ -10,6 +10,8 @@ const notFound = computed(() => props.error.statusCode === 404);
 const word = computed(() => (info.value.word ?? "").replace(/-/g, " "));
 useHead({ title: () => (notFound.value ? (word.value ? `“${word.value}” is not in this dictionary` : "Not found") : "Something went wrong") });
 useSeoMeta({ robots: "noindex" });
+// Counted for Plausible (utils/track.ts): a page that is not there. The address goes with it, as with any page, so a word asked for and not found can be seen.
+onMounted(() => watch(() => (notFound.value && !offline.value ? `${word.value}|${props.error.statusCode}` : ""), (key) => { if (key) track("404"); }, { immediate: true }));
 </script>
 
 <template>
