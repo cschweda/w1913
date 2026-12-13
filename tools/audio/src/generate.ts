@@ -29,6 +29,8 @@ if (!wanted && !sample && !process.argv.includes("--all")) { console.error("Say 
 
 // Every distinct pronunciation the edition's headwords have, with the headwords that have it.
 const cmu = parseCmu(readFileSync(path.join(repo, "apps/site/data/cmudict-w1913.txt"), "utf8"));
+const g2pFile = path.join(repo, "apps/site/data/g2p-w1913.txt");
+const g2p = existsSync(g2pFile) ? parseCmu(readFileSync(g2pFile, "utf8")) : new Map<string, Phones[]>();
 const edition = path.join(repo, config.paths.editions, `w1913-${config.edition.version}`, `w1913-${config.edition.version}.jsonl`);
 const byPhones = new Map<string, { phones: Phones; words: Set<string> }>();
 for (const line of readFileSync(edition, "utf8").split("\n")) {
@@ -36,7 +38,8 @@ for (const line of readFileSync(edition, "utf8").split("\n")) {
   const e = JSON.parse(line) as { headword: string; pos: string | null; prosody: { stress: string } | null };
   const w = e.headword.toLowerCase();
   if (!/^[a-z']+$/.test(w)) continue;
-  const phones = agreeing(cmu.get(w), e.prosody?.stress ?? null);
+  // CMU's pronunciation, else (for a word CMU does not list) the sounds worked out from the spelling (src/g2p.ts): as db-import does.
+  const phones = agreeing(cmu.get(w), e.prosody?.stress ?? null, w) ?? (cmu.has(w) ? null : agreeing(g2p.get(w), e.prosody?.stress ?? null, w));
   if (!phones) continue;
   const key = phones.join(" ");
   const has = byPhones.get(key) ?? { phones, words: new Set<string>() };

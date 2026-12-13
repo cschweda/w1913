@@ -573,6 +573,10 @@ Data and site advance together, one layer at a time. The edition is never "finis
 
 ## 9. Change log
 
+**v0.22.0 (13 Dec 2026)**
+- **Guessed sounds.** Until now a word had a "sounds like" only from CMU. For words CMU does not list, the sounds are now worked out from the spelling (eSpeak NG, American English; `tools/audio/src/g2p.ts`), converted to CMU's phones so everything downstream is shared, and kept only under the same test CMU must pass: agreement with the stress the 1913 prints. The file is committed (`apps/site/data/g2p-w1913.txt`), since neither CI nor the server has the speech program. A guess is always labelled; a word CMU lists but disagrees with the 1913 about gets no guess (a third opinion would settle nothing); rhymes never use a guess.
+- The agreement rule (shared/sounds.ts) now accepts a primary stress in common, and counts "-sm" and "-ically" the 1913's way.
+
 **v0.21.0 (13 Dec 2026)**
 - **Search by meaning.** §4 said definition search "matches the words the 1913 dictionary used, not meanings", and that stays true of it. Beside it there is now a search that does go by meaning: each sense's definition (block quotations and run-on phrases left out) is embedded once with bge-small-en-v1.5 on a developer's machine (`tools/search`), and a description typed by the reader is embedded on the server and compared with all 150,554. The vectors are held as one bit and one byte per number; bits pick 3,000 candidates, bytes rank them (measured: no loss against full numbers, about 10 ms). It is a departure from "nothing but the 1913 text and CMU" in one respect only: a modern model decides the order. It writes no text, the page and About say whose judgement it is, and the description never leaves the server.
 - The pack (vectors and the model's files, 116 MB) lives in `cache/search/pack/<edition>/` on the server, shared by releases like the editions, and is copied there by hand before a release. It is not built in the deploy: embedding on the server would not fit Forge's ten minutes.

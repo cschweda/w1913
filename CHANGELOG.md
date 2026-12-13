@@ -17,6 +17,36 @@ Design history (Drafts 2–5.5) is kept in DESIGN.md §9.
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-13
+
+Three headwords in four can now be heard.
+
+### Added
+
+- **Sounds for words the CMU dictionary does not list.** For 50,875 headwords (rarer, older
+  and learned words) the "sounds like" and the recording are now **a guess from the
+  spelling**, worked out by eSpeak NG's rules for American English and kept only where the
+  guess puts the stress where the 1913 prints it. Each says "a guess from the spelling"
+  beside it. Scored on words CMU does have: the same sounds exactly for 62%, the main stress
+  on the same syllable for 95%. 14,493 words where the guess and the 1913 disagree get
+  nothing. With these, 75,537 of the 98,365 headwords have a "sounds like" and a recording
+  (it was 24,300).
+- `tools/audio/src/g2p.ts` makes `apps/site/data/g2p-w1913.txt` (the worked-out sounds, in
+  the CMU dictionary's format); `--check` scores the method.
+
+### Changed
+
+- **The rule for agreeing with the 1913's stress is a little wider**, which gives 362 more
+  words CMU's own pronunciation: a primary stress in common is enough where the 1913 marks
+  two (*oversea*); "-sm" and "-ically" are counted the 1913's way (*criticism*,
+  *organically*); and "wh" said as "w" or "hw" counts as one pronunciation (*whale*).
+- Rhymes still use CMU's pronunciations only, never a guess.
+
+### Release note
+
+- The new recordings must be on audio.w1913.com before this version is released
+  (`pnpm audio -- --all --voices heart,bella,emma`, then `pnpm audio:publish`).
+
 ## [0.21.2] - 2026-12-13
 
 ### Added
@@ -864,7 +894,8 @@ First public release: w1913.com.
   p. ...]"), variants separated by spaces are split, a form ends at ". " when there is no part of
   speech, and a long header form no longer replaces the headword. Parser version 0.1.1.
 
-[Unreleased]: https://github.com/cschweda/w1913/compare/v0.21.2...HEAD
+[Unreleased]: https://github.com/cschweda/w1913/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/cschweda/w1913/compare/v0.21.2...v0.22.0
 [0.21.2]: https://github.com/cschweda/w1913/compare/v0.21.1...v0.21.2
 [0.21.1]: https://github.com/cschweda/w1913/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/cschweda/w1913/compare/v0.20.0...v0.21.0

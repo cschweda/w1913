@@ -2,7 +2,7 @@
 
 [![Live: w1913.com](https://img.shields.io/badge/live-w1913.com-c8102e.svg)](https://w1913.com)
 [![Laravel Forge Site Deployment Status](https://img.shields.io/endpoint?url=https%3A%2F%2Fforge.laravel.com%2Fsite-badges%2Faa2dc7ad-8200-4519-8da9-62f2daace363&style=plastic)](https://forge.laravel.com/chris-schweda/graceful-monet/3524816)
-[![Version 0.21.2](https://img.shields.io/badge/version-0.21.2-111111.svg)](CHANGELOG.md)
+[![Version 0.22.0](https://img.shields.io/badge/version-0.22.0-111111.svg)](CHANGELOG.md)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-111111.svg)](LICENSE)
 [![Data: CC0 1.0](https://img.shields.io/badge/data-CC0%201.0-111111.svg)](LICENSE-DATA)
 [![Node 24](https://img.shields.io/badge/node-24-111111.svg)](.nvmrc)
@@ -22,7 +22,7 @@ The 1913 Webster's is loved for its discursive definitions, its literary quotati
 
 - **A readable entry for every word**, at its own address (`w1913.com/sublime`). Every homograph on one page; numbered senses and lettered sub-senses; notes, inflections, spelling notes, and etymology; cross-references as links.
 - **Syllables and stress**, read from the dictionary's own marks: **Sub** · tle, "2 syllables, stress on the first".
-- **Say it**: a recording of the headword in three voices, made from the word's sounds (modern American, CMU) and never from its spelling, so it does not guess. A word with no recording is read by your device's own voice, marked as a guess.
+- **Say it**: a recording of the headword in three voices, made from the word's sounds: the CMU dictionary's (modern American) for a quarter of the headwords, and for another half a guess from the spelling (eSpeak NG's rules, kept only where it agrees with the 1913's stress, and labelled a guess). A word with no recording is read by your device's own voice, marked as a guess.
 - **Unusual-word previews**: a word in a definition that may need explaining has a dashed underline: rare in the dictionary's own definitions (*consternation*, *plagiarist*), or a word a short definition rests on (*Yockel*: "The *yaffle*."). Point at it or tab to it for its first sense.
 
   ![The entry for Dismay: the headword with Say it, syllables, decoded abbreviations, numbered senses with "appall" and "consternation" underlined as unusual words, and the synonyms.](docs/images/entry-dismay.jpg)

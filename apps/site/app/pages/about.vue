@@ -62,7 +62,15 @@ useHead({ script: [ldScript(webPageLd({ type: "AboutPage", url: `${config.site.u
       cannot say how a vowel sounds. These spellings come from the
       <a href="https://github.com/cmusphinx/cmudict" class="x">CMU Pronouncing Dictionary</a> (Carnegie Mellon University,
       BSD-style licence), and give modern American pronunciation, not the 1913's. A word gets one only when CMU has it and agrees
-      with the 1913 on its syllables and stress; most of the 1913's rarer words have none.
+      with the 1913 on its syllables and stress: about a quarter of the headwords.
+    </p>
+    <p>
+      For about half the headwords CMU has nothing: the rarer, older and more learned words. There the sounds are
+      <b>a guess from the spelling</b>, worked out by the rules of <a href="https://github.com/espeak-ng/espeak-ng" class="x">eSpeak NG</a>,
+      an open-source speech program, and kept only where the guess puts the stress where the 1913 prints it. Every such word says
+      "a guess from the spelling" beside it. Tried on words CMU does have, the guess gives CMU's sounds exactly for six words in
+      ten, and puts the main stress on the same syllable for nineteen in twenty; most misses are an unstressed vowel. Where the
+      guess and the 1913's stress disagree, the word has no "sounds like" at all.
     </p>
     <h2>Licence</h2>
     <p>
@@ -87,7 +95,8 @@ useHead({ script: [ldScript(webPageLd({ type: "AboutPage", url: `${config.site.u
     <h2 id="recordings">Recorded pronunciations</h2>
     <p>
       Where a headword has a "sounds like", <b>Say it</b> plays a recording of it in one of three voices. The recordings are made
-      from the word's sounds as the CMU dictionary gives them, never from its spelling, so the voice cannot guess: they are
+      from the word's sounds as given above (CMU's, or for a word marked so, the guess from its spelling); the voice itself is never
+      given the spelling. They are
       modern American, like the spellings above (the third voice is British, saying the same American sounds). The voices are those of
       <a href="https://huggingface.co/hexgrad/Kokoro-82M" class="x">Kokoro</a>, an open-source speech model (Apache 2.0), run
       on our own computer; no speech service is involved. A word with no recording is read by your own device, from its

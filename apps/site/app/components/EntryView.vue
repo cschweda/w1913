@@ -10,7 +10,7 @@ import { definedTermLd, ldScript } from "../../shared/structured";
 
 interface Entry {
   id: string; anchor: string; headword: string; headword_marked: string | null; pos: string | null;
-  pos_title: string | null; sounds: string | null; clip: string | null; sense_count: number; meta_html: string; body_html: string;
+  pos_title: string | null; sounds: string | null; sounds_guess: number; clip: string | null; sense_count: number; meta_html: string; body_html: string;
 }
 interface Page {
   labels: { code: string; name: string }[];
@@ -185,10 +185,10 @@ useHead({
               <template v-for="(s, i) in prosody[e.id]!.syllables" :key="i"><span v-if="i" class="dot">·</span><span :class="['syl', `s${s.stress}`]">{{ s.text }}</span></template>
             </span>
             <span class="pros-text">{{ prosody[e.id]!.summary }}</span>
-            <span v-if="e.sounds" class="pros-text sounds"><HearIt v-if="e.clip && clips.length > 1" :clip="e.clip" :word="e.headword" :slug="page.slug" /> sounds like <b class="sl">{{ e.sounds }}</b> <span class="src">(modern American, <a href="/about#sounds" class="x">CMU</a>)</span></span>
+            <span v-if="e.sounds" class="pros-text sounds"><HearIt v-if="e.clip && clips.length > 1" :clip="e.clip" :word="e.headword" :slug="page.slug" /> sounds like <b class="sl">{{ e.sounds }}</b> <span v-if="e.sounds_guess" class="src">(a guess from the spelling: <a href="/about#sounds" class="x">how</a>)</span><span v-else class="src">(modern American, <a href="/about#sounds" class="x">CMU</a>)</span></span>
           </p>
           <p v-else-if="e.sounds" class="pros">
-            <span class="pros-text sounds"><HearIt v-if="e.clip && clips.length > 1" :clip="e.clip" :word="e.headword" :slug="page.slug" /> sounds like <b class="sl">{{ e.sounds }}</b> <span class="src">(modern American, <a href="/about#sounds" class="x">CMU</a>)</span></span>
+            <span class="pros-text sounds"><HearIt v-if="e.clip && clips.length > 1" :clip="e.clip" :word="e.headword" :slug="page.slug" /> sounds like <b class="sl">{{ e.sounds }}</b> <span v-if="e.sounds_guess" class="src">(a guess from the spelling: <a href="/about#sounds" class="x">how</a>)</span><span v-else class="src">(modern American, <a href="/about#sounds" class="x">CMU</a>)</span></span>
           </p>
           <!-- Rendered at import from the edition (shared/render.ts); all text escaped there. -->
           <div v-html="e.meta_html" />

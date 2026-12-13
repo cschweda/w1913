@@ -69,27 +69,39 @@ type Entry = RenderableEntry & {
 // "Sounds like" (v0.16.0): the CMU subset committed in data/ (scripts/cmu-subset.ts), modern American.
 const cmuFile = path.join(here, "../data/cmudict-w1913.txt");
 const cmu = existsSync(cmuFile) ? parseCmu(readFileSync(cmuFile, "utf8")) : new Map();
+// Sounds worked out from the spelling for words CMU does not list (v0.22.0; tools/audio/src/g2p.ts): a guess, and labelled so.
+const g2pFile = path.join(here, "../data/g2p-w1913.txt");
+const g2p = existsSync(g2pFile) ? parseCmu(readFileSync(g2pFile, "utf8")) : new Map();
 let soundsCount = 0;
+let guessCount = 0;
 /** The CMU pronunciation of an entry's headword, when CMU has it and agrees with the 1913's stress. */
-const pronOf = (e: Entry) => {
+const cmuOf = (e: Entry) => {
   const w = e.headword.toLowerCase();
-  return /^[a-z']+$/.test(w) ? agreeing(cmu.get(w), e.prosody?.stress ?? null) : null;
+  return /^[a-z']+$/.test(w) ? agreeing(cmu.get(w), e.prosody?.stress ?? null, w) : null;
 };
+/** Is the entry's pronunciation a guess from the spelling: CMU has nothing for it, and the worked-out sounds agree with the 1913's stress. */
+const guessOf = (e: Entry) => {
+  const w = e.headword.toLowerCase();
+  return !cmu.has(w) && /^[a-z']+$/.test(w) ? agreeing(g2p.get(w), e.prosody?.stress ?? null, w) : null;
+};
+/** What is shown and recorded: CMU's pronunciation, else the guess. Rhymes use CMU's only. */
+const pronOf = (e: Entry) => cmuOf(e) ?? guessOf(e);
 /** The sound-it-out spelling ("suh-BLYME"). */
 const soundsOf = (e: Entry) => {
   const p = pronOf(e);
   if (!p) return null;
   soundsCount++;
+  if (!cmuOf(e)) guessCount++;
   return respell(p);
 };
 /** The recorded pronunciation's clip name (shared/audio.ts; tools/audio makes the clips): wherever there is a "sounds like". */
 const clipOf = (e: Entry) => { const p = pronOf(e); return p ? clipName(p) : null; };
 // Rhymes (v0.17.0; shared/rhymes.ts): an entry's sound key (CMU) and spelling key (the 1913's stress).
-const rhymeKeyOf = (e: Entry) => { const p = pronOf(e); return p ? soundKey(p) : null; };
+const rhymeKeyOf = (e: Entry) => { const p = cmuOf(e); return p ? soundKey(p) : null; };
 /** Syllables for ordering rhymes: the 1913's count, else CMU's, else 1 for an unmarked one-vowel-group word ("Time"). */
 const rhymeSylOf = (e: Entry) => {
   if (e.prosody) return e.prosody.syllables;
-  const p = pronOf(e);
+  const p = cmuOf(e);
   if (p) return p.filter((x) => /\d$/.test(x)).length;
   return spellingKey(null, e.headword) ? 1 : null;
 };
@@ -133,7 +145,7 @@ db.exec(`
   CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   CREATE TABLE entries (
     id TEXT PRIMARY KEY, slug TEXT NOT NULL, ord INTEGER NOT NULL, homograph_no INTEGER NOT NULL,
-    anchor TEXT NOT NULL, headword TEXT NOT NULL, headword_marked TEXT, syllables INTEGER, stress TEXT, pos TEXT, pos_title TEXT, sounds TEXT, clip TEXT, rhyme_key TEXT, spell_key TEXT, rhyme_syl INTEGER,
+    anchor TEXT NOT NULL, headword TEXT NOT NULL, headword_marked TEXT, syllables INTEGER, stress TEXT, pos TEXT, pos_title TEXT, sounds TEXT, sounds_guess INTEGER NOT NULL, clip TEXT, rhyme_key TEXT, spell_key TEXT, rhyme_syl INTEGER,
     letter TEXT NOT NULL, sense_count INTEGER NOT NULL, meta_html TEXT NOT NULL, body_html TEXT NOT NULL,
     text TEXT NOT NULL, summary TEXT NOT NULL, first_sense TEXT NOT NULL,
     card_ok INTEGER NOT NULL, card_json TEXT NOT NULL, wotd INTEGER
@@ -156,7 +168,7 @@ db.exec(`
   CREATE TABLE phrases (fold TEXT NOT NULL, phrase TEXT NOT NULL, slug TEXT NOT NULL, anchor TEXT NOT NULL, ord INTEGER NOT NULL);
   CREATE TABLE backlinks (slug TEXT NOT NULL, from_slug TEXT NOT NULL, from_headword TEXT NOT NULL, from_ord INTEGER NOT NULL);
 `);
-const insEntry = db.prepare(`INSERT INTO entries VALUES (@id,@slug,@ord,@homograph_no,@anchor,@headword,@headword_marked,@syllables,@stress,@pos,@pos_title,@sounds,@clip,@rhyme_key,@spell_key,@rhyme_syl,@letter,@sense_count,@meta_html,@body_html,@text,@summary,@first_sense,@card_ok,@card_json,@wotd)`);
+const insEntry = db.prepare(`INSERT INTO entries VALUES (@id,@slug,@ord,@homograph_no,@anchor,@headword,@headword_marked,@syllables,@stress,@pos,@pos_title,@sounds,@sounds_guess,@clip,@rhyme_key,@spell_key,@rhyme_syl,@letter,@sense_count,@meta_html,@body_html,@text,@summary,@first_sense,@card_ok,@card_json,@wotd)`);
 let cardOk = 0;
 /** Rule (DESIGN.md §4): every sense carries a natural-science subject label. */
 const onlyNaturalScience = (e: Entry) =>
@@ -277,7 +289,7 @@ db.transaction(() => {
     const anchor = anchorOf.get(e.id)!;
     insEntry.run({
       id: e.id, slug, ord: e.ord, homograph_no: Number(e.id.match(/-(\d+)$/)![1]), anchor,
-      headword: e.headword, headword_marked: e.marked, sounds: soundsOf(e), clip: clipOf(e), rhyme_key: rhymeKeyOf(e), spell_key: spellKeyOf(e), rhyme_syl: rhymeSylOf(e), syllables: e.prosody?.syllables ?? null, stress: e.prosody?.stress ?? null, pos: e.pos, pos_title: e.pos ? posTitle(e.pos) : null,
+      headword: e.headword, headword_marked: e.marked, sounds: soundsOf(e), sounds_guess: !cmuOf(e) && guessOf(e) ? 1 : 0, clip: clipOf(e), rhyme_key: rhymeKeyOf(e), spell_key: spellKeyOf(e), rhyme_syl: rhymeSylOf(e), syllables: e.prosody?.syllables ?? null, stress: e.prosody?.stress ?? null, pos: e.pos, pos_title: e.pos ? posTitle(e.pos) : null,
       letter: (foldForCompare(e.headword)[0] ?? "#").toUpperCase(),
       sense_count: e.senses.filter((s) => s.n !== null).length,
       meta_html: metaHtml(e, locate), body_html: bodyHtml(e, locate, anchor, unusualFor(e), slug), text: e.text, summary: summaryOf(e), first_sense: firstSenseOf(e),
@@ -547,5 +559,5 @@ renameSync(tmp, dbPath);
 }
 // A slug that folds two different spellings together would make a page show
 // entries that do not match its headword; report it rather than hide it.
-console.log(`Imported edition ${manifest.version}: ${entries.length} entries, ${pages.size} pages, ${[...backlinks.values()].reduce((a, m) => a + m.size, 0)} backlinks, ${unusualMarked} unusual words, ${cardOk} card_ok entries, ${phraseCount} phrases, ${soundsCount} "sounds like", in ${Math.round(performance.now() - t0)} ms`);
+console.log(`Imported edition ${manifest.version}: ${entries.length} entries, ${pages.size} pages, ${[...backlinks.values()].reduce((a, m) => a + m.size, 0)} backlinks, ${unusualMarked} unusual words, ${cardOk} card_ok entries, ${phraseCount} phrases, ${soundsCount} "sounds like" (${guessCount} a guess from the spelling), in ${Math.round(performance.now() - t0)} ms`);
 console.log(`  ${dbPath}`);

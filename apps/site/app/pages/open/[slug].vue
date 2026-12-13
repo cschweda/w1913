@@ -72,7 +72,7 @@ useHead({ link: [{ rel: "canonical", href: `${config.site.url}/open/${slug.value
               <template v-for="(s, k) in prosody[e.id]!.syllables" :key="k"><span v-if="k" class="dot">·</span><span :class="['syl', `s${s.stress}`]">{{ s.text }}</span></template>
             </span>
             <span v-if="prosody[e.id]" class="pt">{{ prosody[e.id]!.summary }}</span>
-            <span v-if="e.sounds" class="pt">sounds like <b class="sl">{{ e.sounds }}</b> <span class="src">(modern American, <NuxtLink to="/about#sounds" class="x">CMU</NuxtLink>)</span></span>
+            <span v-if="e.sounds" class="pt">sounds like <b class="sl">{{ e.sounds }}</b> <span v-if="e.sounds_guess" class="src">(a guess from the spelling: <NuxtLink to="/about#sounds" class="x">how</NuxtLink>)</span><span v-else class="src">(modern American, <NuxtLink to="/about#sounds" class="x">CMU</NuxtLink>)</span></span>
           </p>
         </div>
         <!-- Rendered at import from the edition (shared/render.ts); all text escaped there. -->

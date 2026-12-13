@@ -36,5 +36,18 @@ describe("sounds like", () => {
     expect(agreeing(undefined, "1")).toBeNull();
     expect(agreeing(cmu.get("time"), "0")).toEqual(cmu.get("time")![0]);
     expect(agreeing([["L", "EH1", "D"], ["L", "IY1", "D"]], "0")).toBeNull();
+    // v0.22.0: a primary stress in common is enough where the 1913 marks two ("o″ver·sea″").
+    expect(agreeing([["OW2", "V", "ER0", "S", "IY1"]], "101")).not.toBeNull();
+    expect(agreeing([["B", "AY1", "F", "OW0", "K", "AH0", "L"]], "010")).toBeNull();
+    // "-sm" and "-ically" are counted the 1913's way when the word is given.
+    const ism = ["K", "R", "IH1", "T", "IH0", "S", "IH2", "Z", "AH0", "M"];
+    expect(agreeing([ism], "100")).toBeNull();
+    expect(agreeing([ism], "100", "criticism")).toEqual(ism);
+    expect(agreeing([["P", "R", "IH1", "Z", "AH0", "M"]], "0", "prism")).not.toBeNull();
+    const ically = ["AO0", "R", "G", "AE1", "N", "IH0", "K", "L", "IY0"];
+    expect(agreeing([ically], "01000", "organically")).toEqual(ically);
+    expect(agreeing([ically], "10000", "organically")).toBeNull();
+    // "wh" said two ways is one pronunciation; "lead" said two ways is not.
+    expect(agreeing([["W", "EY1", "L"], ["HH", "W", "EY1", "L"]], "0")).toEqual(["W", "EY1", "L"]);
   });
 });

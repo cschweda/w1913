@@ -13,7 +13,7 @@ First, once: `cd tools/audio && pnpm install`. It needs `ffmpeg` on the path. Th
 
 ## How it works
 
-1. A headword has a recording only where it has a "sounds like": the CMU Pronouncing Dictionary has the word and agrees with the 1913's own stress (`apps/site/shared/sounds.ts`). So *record* the noun and *record* the verb get different clips, and a word CMU says two ways with nothing to choose between them gets none.
+1. A headword has a recording only where it has a "sounds like": the CMU Pronouncing Dictionary has the word and agrees with the 1913's own stress (`apps/site/shared/sounds.ts`). So *record* the noun and *record* the verb get different clips, and a word CMU says two ways with nothing to choose between them gets none. Since v0.22.0 a word CMU does not list gets sounds worked out from its spelling (`src/g2p.ts`, eSpeak NG), kept under the same stress test and labelled a guess on the site; `node src/g2p.ts` rewrites `apps/site/data/g2p-w1913.txt`, `--check` scores the method.
 2. `apps/site/shared/audio.ts` turns the CMU phones into the model's phones and names the clip by a hash of them.
 3. The speech model is given the phones, never the spelling, so it cannot guess.
 4. Each clip is cut where the word starts and ends, faded at the edges, levelled, and written to `cache/audio/<voice>/<hash>.mp3` (not in git).

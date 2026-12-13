@@ -88,16 +88,46 @@ export function respell(ph: Phones): string {
 /** The stress pattern of a pronunciation in the edition's digits: 1 primary, 2 secondary, 0 none. */
 export const stressOf = (ph: Phones) => ph.filter(isVowel).map((p) => p.slice(-1)).join("");
 
+/** Two pronunciations that differ only in "wh" said as "w" or as "hw" ("whale") are one for our purposes: the first listed. */
+const oneWay = (prons: Phones[]) => {
+  const plain = (p: Phones) => (p[0] === "HH" && p[1] === "W" ? p.slice(1) : p).join(" ");
+  return prons.length === 1 || prons.every((p) => plain(p) === plain(prons[0]!));
+};
+/** Do the two patterns put a primary stress on the same syllable? (The 1913 sometimes marks two: "o″ver·sea″".) */
+const sharePrimary = (a: string, b: string) => a.length === b.length && [...a].some((c, i) => c === "1" && b[i] === "1");
+
+/**
+ * How CMU's syllables line up with the 1913's where the two count them
+ * differently by convention, not by sound (v0.22.0):
+ *  - "-sm" ("criticism", "prism"): the 1913 prints it inside the last
+ *    syllable, CMU gives the m a syllable of its own (… Z AH0 M);
+ *  - "-ically" ("organically"): the 1913 divides ic·al·ly, modern speech
+ *    and CMU say "ik-lee" (… IH0 K L IY0).
+ * Returns CMU's stress pattern recast to the 1913's count, or null.
+ */
+function recast(p: Phones, word: string): string | null {
+  const s = stressOf(p);
+  const end = (n: number) => p.slice(-n).join(" ");
+  if (/sm$/.test(word) && end(3) === "Z AH0 M") return s.slice(0, -1);
+  if (/ically$/.test(word) && end(4) === "IH0 K L IY0") return `${s.slice(0, -1)}0${s.slice(-1)}`;
+  return null;
+}
+
 /**
  * Rule: given the 1913's stress pattern for the entry, the first CMU
- * pronunciation with the same number of syllables and its primary stress on
- * the same syllable; with no pattern, or none marked (one syllable), only a
+ * pronunciation with the same number of syllables and a primary stress on
+ * the same syllable (counting "-sm" and "-ically" as recast() says, when the
+ * word is given); with no pattern, or none marked (one syllable), only a
  * word CMU pronounces one way.
  * Otherwise none: the page shows no pronunciation rather than a conflicting one.
  */
-export function agreeing(prons: Phones[] | undefined, stress: string | null): Phones | null {
+export function agreeing(prons: Phones[] | undefined, stress: string | null, word = ""): Phones | null {
   if (!prons?.length) return null;
   // One syllable: the 1913 marks no stress on it, so only a word CMU says one way ("time"; never "lead", "wind").
-  if (!stress || !stress.includes("1")) return prons.length === 1 && (!stress || stressOf(prons[0]!).length === stress.length) ? prons[0]! : null;
-  return prons.find((p) => { const s = stressOf(p); return s.length === stress.length && s.indexOf("1") === stress.indexOf("1"); }) ?? null;
+  if (!stress || !stress.includes("1")) {
+    if (!oneWay(prons)) return null;
+    const p = prons[0]!;
+    return !stress || stressOf(p).length === stress.length || recast(p, word)?.length === stress.length ? p : null;
+  }
+  return prons.find((p) => sharePrimary(stressOf(p), stress) || sharePrimary(recast(p, word) ?? "", stress)) ?? null;
 }
