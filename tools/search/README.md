@@ -1,9 +1,11 @@
-# tools/search: search by meaning, a trial
+# tools/search: search by meaning
 
-A prototype, kept apart from the site. It answers one question: if a reader
+This began as a trial, kept apart from the site, and since v0.21.0 it also
+makes what the site's search by meaning reads (see "For the site" below).
+The trial answers one question: if a reader
 types what they mean ("a soft whispering sound") rather than a word of the
 definition, does a small language model find the word better than the
-site's present search does? Nothing here runs on the server or in a deploy.
+site's search of the definitions' words does? Nothing here runs in a deploy.
 
 ## What it does
 
@@ -54,3 +56,16 @@ every definition, once the model is loaded.
 
 Not yet known: how it behaves on the server (a small droplet shared with
 another site), and whether byte-sized vectors lose accuracy.
+
+## For the site
+
+    pnpm embed --model bge     # the vectors, 3 to 4 minutes
+    pnpm quant                 # optional: what the compact form loses (12 Dec 2026: nothing)
+    pnpm pack-site             # cache/search/pack/<edition>/: bits, bytes, rows, the model, meta.json
+    cd ../.. && pnpm search:publish
+
+Do this whenever the pinned edition changes, before the release that pins
+it. The site (`apps/site/server/utils/meaning.ts`) reads the pack for its
+own edition and nothing else; without one, search by meaning says it is
+unavailable. On the server a question takes 15 to 25 ms to embed (measured
+on the droplet, 13 Dec 2026) and about 10 ms to compare.

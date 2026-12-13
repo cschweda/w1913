@@ -93,6 +93,17 @@ useHead({ script: [ldScript(webPageLd({ type: "AboutPage", url: `${config.site.u
       on our own computer; no speech service is involved. A word with no recording is read by your own device, from its
       spelling, and that is a guess: the button says so.
     </p>
+    <h2 id="meaning">Search by meaning</h2>
+    <p>
+      <NuxtLink to="/search?m=a+soft+whispering+sound" class="x">Search by meaning</NuxtLink> takes a description in your own
+      words and finds the definitions nearest to it. A small open-source language model
+      (<a href="https://huggingface.co/BAAI/bge-small-en-v1.5" class="x">bge-small-en-v1.5</a>, MIT licence) turns your
+      description, and each of the dictionary's 150,000 definitions, into a list of numbers; definitions whose numbers lie
+      close to yours come first. The order is the model's judgement, not Webster's, and it is sometimes wrong: on a trial of
+      48 descriptions it put a fitting word in the first ten for 38, where searching the words of the definitions managed 21.
+      It writes nothing: every definition shown is the 1913 text. The model runs on our own server, and your description is
+      not sent to anyone else.
+    </p>
     <h2>Privacy</h2>
     <p>No accounts and no tracking cookies. The words you look up are not logged. Your trail and theme stay in your browser.</p>
     <p>

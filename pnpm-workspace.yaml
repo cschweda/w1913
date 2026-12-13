@@ -5,12 +5,19 @@ allowBuilds:
   better-sqlite3: true
   esbuild: true
   vue-demi: true
+  # Search by meaning (@huggingface/transformers). The runtime's own files
+  # for the processor ship inside the package; its install script would only
+  # fetch graphics-card libraries, which the server has no use for.
+  onnxruntime-node: false
+  protobufjs: false
+  sharp: false
 # Security overrides for build-time tools that W1913 never calls with
 # untrusted input (Nuxt's file tracer brings in tar and an older minimatch).
 # They clear `pnpm audit`. Remove an entry once the package that asks for the
 # old version asks for a fixed one itself (check with `pnpm why <name>`).
 overrides:
   tar: ^8.0.2
+  sharp: ">=0.35.5"
   minimatch@<11.0.8: ^11.0.8
 # A new version of a package is not installed until it has been public for a
 # week (red/blue audit, 12 Dec 2026): most poisoned releases are found and

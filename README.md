@@ -2,7 +2,7 @@
 
 [![Live: w1913.com](https://img.shields.io/badge/live-w1913.com-c8102e.svg)](https://w1913.com)
 [![Laravel Forge Site Deployment Status](https://img.shields.io/endpoint?url=https%3A%2F%2Fforge.laravel.com%2Fsite-badges%2Faa2dc7ad-8200-4519-8da9-62f2daace363&style=plastic)](https://forge.laravel.com/chris-schweda/graceful-monet/3524816)
-[![Version 0.20.0](https://img.shields.io/badge/version-0.20.0-111111.svg)](CHANGELOG.md)
+[![Version 0.21.0](https://img.shields.io/badge/version-0.21.0-111111.svg)](CHANGELOG.md)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-111111.svg)](LICENSE)
 [![Data: CC0 1.0](https://img.shields.io/badge/data-CC0%201.0-111111.svg)](LICENSE-DATA)
 [![Node 24](https://img.shields.io/badge/node-24-111111.svg)](.nvmrc)
@@ -51,6 +51,7 @@ The 1913 Webster's is loved for its discursive definitions, its literary quotati
 - **Dark and light themes**, fast on a phone (Lighthouse 100 for performance, accessibility, best practices, and SEO), and no WCAG 2.2 AA violations on any page type.
 - **Private**: no accounts, no tracking cookies, and the words you look up are not logged.
 - **From a terminal**: `npx w1913 saunter` prints an entry; `npx w1913 bill of fare` finds a phrase; `npx w1913 --suggest saun` lists headwords; `--json` for scripts, `-n 2` for fewer senses, `--build <file>` to work offline. `npx w1913 --help` lists every option ([the package's README](packages/lookup#from-the-command-line) shows them all).
+- **Search by meaning** ([/search?m=…](https://w1913.com/search?m=a+soft+whispering+sound)): describe the thing in your own words and a small language model (bge-small-en-v1.5, run on the site's own server) finds the definitions nearest in meaning. On a trial of 48 descriptions it put a fitting word in the first ten for 38, against 21 for the search of the definitions' words. Labelled as the model's judgement; the text shown is always the 1913's. Made by `tools/search`.
 - **Offline lookup for other programs**: [`w1913` on npm](https://www.npmjs.com/package/w1913) (`packages/lookup`) looks words up with the same answers as the site, from an 8.1 MB lookup build (no API, nothing sent anywhere), or from static shards at `w1913.com/data/0.7/<prefix>.json`.
 - **Readable by machines**: a canonical address, descriptions, and schema.org structured data on every page (each entry is a `DefinedTerm`), plus [/llms.txt](https://w1913.com/llms.txt).
 
@@ -124,7 +125,7 @@ pnpm install
 pnpm dev                                    # clean caches, rebuild the edition and database, start Nuxt on :3913
 pnpm test                                   # unit, golden, and coverage tests
 pnpm lint && pnpm typecheck
-pnpm smoke                                  # 60 checks of every kind of page and route against a running site (default http://localhost:3913)
+pnpm smoke                                  # 61 checks of every kind of page and route against a running site (default http://localhost:3913)
 pnpm a11y                                   # axe-core over 24 page types at two widths (needs the axecap command)
 pnpm --filter @w1913/data run edition       # build the edition releases (cached when unchanged)
 pnpm --filter @w1913/site run db:import     # write the SQLite database for the pinned edition

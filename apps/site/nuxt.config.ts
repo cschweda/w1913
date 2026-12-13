@@ -50,6 +50,9 @@ export default defineNuxtConfig({
   runtimeConfig: {
     // W1913_DB_PATH overrides this at runtime (rebuild.sh, dev.sh).
     dbPath: resolve(repoRoot, config.paths.devDatabase),
+    // Search by meaning: the packs tools/search makes, one folder per edition
+    // (server/utils/meaning.ts). On the server, cache/ is shared by every release.
+    searchDir: resolve(repoRoot, "cache/search/pack"),
     // buildDate: when this release was built (dateModified in the structured data).
     public: { version, buildDate: new Date().toISOString().slice(0, 10) },
   },

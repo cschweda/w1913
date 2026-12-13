@@ -7,7 +7,9 @@
   "scripts": {
     "embed": "node src/embed.ts",
     "ask": "node src/ask.ts",
-    "score": "node src/score.ts"
+    "score": "node src/score.ts",
+    "quant": "node src/quant.ts",
+    "pack-site": "node src/pack.ts"
   },
   "dependencies": {
     "@huggingface/transformers": "3.8.1"

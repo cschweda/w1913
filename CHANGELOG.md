@@ -17,6 +17,37 @@ Design history (Drafts 2–5.5) is kept in DESIGN.md §9.
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-13
+
+Search by meaning.
+
+### Added
+
+- **Search by meaning** (`/search?m=a soft whispering sound`, "By meaning" on the search
+  page): describe the thing in your own words, and the thirty entries whose definitions are
+  nearest in meaning come back, nearest first. A small open-source language model
+  (bge-small-en-v1.5) judges nearness; it runs on the site's own server, and the description
+  is not sent anywhere else. On a trial of 48 descriptions written before any results
+  were seen, a fitting word was in the first ten for 38, against 21 for the search of the
+  definitions' words. The page says plainly that the order is the model's judgement.
+- A search of the definitions' words that reads like a description offers "Try this by
+  meaning", and one that finds nothing offers it too.
+- `tools/search` makes what the feature needs: `pnpm embed`, `pnpm pack-site`, then
+  `pnpm search:publish` copies the pack to the server. It also holds the trial
+  (`questions.json`, `pnpm score`, `pnpm quant`).
+
+### Changed
+
+- The server now carries a model runtime (`@huggingface/transformers`, ONNX). It is loaded
+  on the first search by meaning, not at start-up; if it or the pack cannot be loaded the
+  search says it is unavailable and nothing else is affected. One question at a time goes
+  through the model, on one thread; a burst is turned away by the rate limiter as before.
+
+### Release note
+
+- The pack for an edition must be on the server before a version that pins that edition is
+  released (`pnpm search:publish`), or search by meaning is off until it is.
+
 ## [0.20.0] - 2026-12-12
 
 Edition 0.8: quotations in notes and synonym essays.
@@ -812,7 +843,8 @@ First public release: w1913.com.
   p. ...]"), variants separated by spaces are split, a form ends at ". " when there is no part of
   speech, and a long header form no longer replaces the headword. Parser version 0.1.1.
 
-[Unreleased]: https://github.com/cschweda/w1913/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/cschweda/w1913/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/cschweda/w1913/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/cschweda/w1913/compare/v0.19.1...v0.20.0
 [0.19.1]: https://github.com/cschweda/w1913/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/cschweda/w1913/compare/v0.18.2...v0.19.0

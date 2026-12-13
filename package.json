@@ -1,6 +1,6 @@
 {
   "name": "w1913",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "private": true,
   "description": "A writer's tool built on Webster's Revised Unabridged Dictionary (1913).",
   "license": "MIT",
@@ -17,7 +17,8 @@
     "smoke": "node scripts/smoke.ts",
     "a11y": "bash scripts/a11y.sh",
     "audio": "cd tools/audio && node src/generate.ts",
-    "audio:publish": "tools/audio/publish.sh"
+    "audio:publish": "tools/audio/publish.sh",
+    "search:publish": "tools/search/publish.sh"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

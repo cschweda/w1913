@@ -62,6 +62,8 @@ const checks: Check[] = [
   { path: "/_w/suggest?q=sub", json: true, body: /"slug"/ },
   { path: "/_w/today", json: true, body: /"headword"/ },
   { path: "/_w/search?q=dread+of+water", json: true, body: /"hydrophobia"/ },
+  // By meaning (v0.21.0): answers where the pack is installed, says so where it is not (CI, a fresh clone).
+  { path: "/_w/search?m=a+morbid+fear+of+water", json: true, body: /"meaning":"unavailable"|"hydrophobia".*"meaning":"ok"/ },
   { path: "/_w/words?v=0", body: /^a\n/, headers: { "cache-control": /no-cache/ } },
   { path: "/_w/words?set=dated", body: /\t(obs|archaic)\n/ },
   { path: "/healthz", json: true, body: /"ok":\s*true/, headers: { "cache-control": /no-store/ } },

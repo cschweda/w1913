@@ -1,13 +1,18 @@
 // Definition search and the rhythm filter:
 // /_w/search?q=...&syl=2&stress=1&page=N, ?like=lofty for synonyms of a word,
-// ?rhyme=time for its rhymes (v0.17.0), or ?pattern=s?bl* for words by their letters (v0.18.0).
+// ?rhyme=time for its rhymes (v0.17.0), ?pattern=s?bl* for words by their letters (v0.18.0),
+// or ?m=a soft whispering sound for the definitions nearest in meaning (v0.21.0).
 import config from "../../../../../w1913.config.ts";
 import { patternResults, rhymesOf, searchDefinitions, searchQuotes, synonymsOf } from "../../../shared/search";
+import { describesMeaning } from "../../../shared/meaning";
 import { lookupWord } from "../../utils/lookup";
+import { searchMeaning } from "../../utils/meaning";
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const int = (v: unknown, max: number) => { const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= max ? n : null; };
 
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   const query = getQuery(event);
   const q = String(query.q ?? "").slice(0, 120);
   const like = String(query.like ?? "").slice(0, 60).trim();
@@ -15,6 +20,16 @@ export default defineEventHandler((event) => {
   const rhythm = { syllables: int(query.syl, 12), stress: int(query.stress, 12) };
   const page = Math.max(1, Math.min(50, Number(query.page ?? 1) || 1));
   const per = config.features.resultsPerPage;
+  // By meaning (v0.21.0): no pages and no rhythm, the nearest thirty.
+  const m = String(query.m ?? "").slice(0, 120).trim();
+  if (m) {
+    const found = describesMeaning(m) ? await searchMeaning(m, per) : [];
+    const off = found === null || found === "busy";
+    // An answer that says "not now" must not be kept by a cache.
+    setHeader(event, "cache-control", off ? "no-store" : `public, max-age=${config.cache.entrySeconds}`);
+    const hits = off ? [] : found.map((h) => ({ slug: h.slug, headword: h.headword, pos: h.pos, marked: null, snippet: esc(h.text) }));
+    return { query: m, total: hits.length, hits, broadened: false, page: 1, per, like: null, meaning: off ? (found === null ? "unavailable" : "busy") : "ok" };
+  }
   setHeader(event, "cache-control", `public, max-age=${config.cache.entrySeconds}`);
   if (query.in === "quotes") {
     const authorKey = String(query.author ?? "").slice(0, 60);
