@@ -60,6 +60,8 @@ const bare = (phone: string) => phone.replace(/\d/, "");
 const HISS = new Set(["F", "TH", "S", "SH", "CH"]);
 const VOICELESS = new Set(["P", "T", "K", "F", "TH", "S", "SH", "CH"]);
 const VOICED_STOP = new Set(["B", "D", "G"]);
+/** Endings that are noise, or may be released with some: every one but the vowels and m, n, ng, l, r, w, y. */
+const NOISY_END = new Set(["P", "T", "K", "F", "TH", "S", "SH", "CH", "B", "D", "G", "V", "DH", "Z", "ZH", "JH", "HH"]);
 
 export interface Shaped { samples: Float32Array; opening: "" | "trimmed" | "resaid" | "failed"; ending: "" | "cut" }
 
@@ -135,6 +137,14 @@ export async function shape(say: (text: string) => Promise<Float32Array>, model:
     for (let i = p - 5; i < p; i++) if (i > 0 && lvl(i) < lvl(q)) q = i;
     const vowelBefore = f.rms.slice(0, Math.max(0, q)).some((v) => v >= 0.7 * f.peak);
     if (vowelBefore && lvl(p) <= 0.6 && lvl(p) >= 0.15 && lvl(p) >= 1.3 * lvl(q)) { to = (q + 1) * f.frame + Math.round(0.03 * rate); ending = "cut"; }
+  } else if (!NOISY_END.has(last)) {
+    // A word that ends in a vowel, or in m, n, ng, l or r, ends in voice. A stretch of hiss after the last voice is an "s" the model added ("Hyrcanian" came out "Hyrcanians"): cut it off.
+    const voicedAt = (i: number) => (f.zc[i] ?? 99) < 30 && lvl(i) >= 0.06;
+    let ve = endF;
+    while (ve > 1 && !(voicedAt(ve) && voicedAt(ve - 1))) ve--;
+    let hiss = 0;
+    for (let i = ve + 1; i <= endF; i++) if ((f.zc[i] ?? 0) >= 100 && lvl(i) >= 0.05) hiss++;
+    if (ve > 1 && hiss >= 5) { to = (ve + 1) * f.frame + Math.round(0.02 * rate); ending = "cut"; }
   }
   return { samples: src.subarray(from, Math.max(from + 1, Math.min(to, src.length))), opening, ending };
 }
