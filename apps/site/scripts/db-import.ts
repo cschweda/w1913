@@ -19,7 +19,7 @@ import { bodyHtml, essayHtml, metaHtml, phraseAnchor, prose, useLabeler, type Co
 import { makeLabeler, type Label } from "../shared/labels.ts";
 import { definitionFrequency, unusualSpans } from "../shared/unusual.ts";
 import { cardSenses, isCardOk } from "../shared/cards.ts";
-import { agreeing, parseCmu, respell } from "../shared/sounds.ts";
+import { agreeing, parseCmu, respell, spoken } from "../shared/sounds.ts";
 import { clipName } from "../shared/audio.ts";
 import { soundKey, spellingKey } from "../shared/rhymes.ts";
 import { prosodyOf } from "../shared/prosody.ts";
@@ -77,12 +77,12 @@ let guessCount = 0;
 /** The CMU pronunciation of an entry's headword, when CMU has it and agrees with the 1913's stress. */
 const cmuOf = (e: Entry) => {
   const w = e.headword.toLowerCase();
-  return /^[a-z']+$/.test(w) ? agreeing(cmu.get(w), e.prosody?.stress ?? null, w) : null;
+  return /^[a-z']+$/.test(w) ? spoken(agreeing(cmu.get(w), e.prosody?.stress ?? null, w), w) : null;
 };
 /** Is the entry's pronunciation a guess from the spelling: CMU has nothing for it, and the worked-out sounds agree with the 1913's stress. */
 const guessOf = (e: Entry) => {
   const w = e.headword.toLowerCase();
-  return !cmu.has(w) && /^[a-z']+$/.test(w) ? agreeing(g2p.get(w), e.prosody?.stress ?? null, w) : null;
+  return !cmu.has(w) && /^[a-z']+$/.test(w) ? spoken(agreeing(g2p.get(w), e.prosody?.stress ?? null, w), w) : null;
 };
 /** What is shown and recorded: CMU's pronunciation, else the guess. Rhymes use CMU's only. */
 const pronOf = (e: Entry) => cmuOf(e) ?? guessOf(e);

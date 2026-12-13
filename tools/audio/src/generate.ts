@@ -13,7 +13,7 @@ import path from "node:path";
 import { KokoroTTS } from "kokoro-js";
 import config from "../../../w1913.config.ts";
 import { VOICES, clipPath, toModelPhones } from "../../../apps/site/shared/audio.ts";
-import { agreeing, parseCmu, type Phones } from "../../../apps/site/shared/sounds.ts";
+import { agreeing, parseCmu, spoken, type Phones } from "../../../apps/site/shared/sounds.ts";
 
 const MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
 const repo = path.resolve(import.meta.dirname, "../../..");
@@ -39,7 +39,7 @@ for (const line of readFileSync(edition, "utf8").split("\n")) {
   const w = e.headword.toLowerCase();
   if (!/^[a-z']+$/.test(w)) continue;
   // CMU's pronunciation, else (for a word CMU does not list) the sounds worked out from the spelling (src/g2p.ts): as db-import does.
-  const phones = agreeing(cmu.get(w), e.prosody?.stress ?? null, w) ?? (cmu.has(w) ? null : agreeing(g2p.get(w), e.prosody?.stress ?? null, w));
+  const phones = spoken(agreeing(cmu.get(w), e.prosody?.stress ?? null, w) ?? (cmu.has(w) ? null : agreeing(g2p.get(w), e.prosody?.stress ?? null, w)), w);
   if (!phones) continue;
   const key = phones.join(" ");
   const has = byPhones.get(key) ?? { phones, words: new Set<string>() };

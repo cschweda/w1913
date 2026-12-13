@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agreeing, parseCmu, respell } from "./sounds.ts";
+import { agreeing, parseCmu, respell, spoken } from "./sounds.ts";
 
 const cmu = parseCmu([
   ";;; comment", "sublime S AH0 B L AY1 M", "gossamer G AA1 S AH0 M ER0", "saunter S AO1 N T ER0", "yodel Y OW1 D AH0 L",
@@ -49,5 +49,19 @@ describe("sounds like", () => {
     expect(agreeing([ically], "10000", "organically")).toBeNull();
     // "wh" said two ways is one pronunciation; "lead" said two ways is not.
     expect(agreeing([["W", "EY1", "L"], ["HH", "W", "EY1", "L"]], "0")).toEqual(["W", "EY1", "L"]);
+  });
+});
+
+describe("spoken", () => {
+  it("gives un- a light stress so the voices do not say in-", () => {
+    expect(spoken(["AH0", "N", "P", "L", "AH1", "M"], "unplumb")).toEqual(["AH2", "N", "P", "L", "AH1", "M"]);
+    expect(respell(spoken(["AH0", "N", "P", "L", "AH1", "M"], "Unplumb")!)).toBe("un-PLUM");
+    expect(spoken(["AH0", "N", "EY1", "B", "AH0", "L"], "unable")![0]).toBe("AH2");
+  });
+  it("leaves every other word alone", () => {
+    expect(spoken(["AH1", "N", "D", "ER0"], "under")).toEqual(["AH1", "N", "D", "ER0"]);
+    expect(spoken(["Y", "UW0", "N", "AY1", "T"], "unite")).toEqual(["Y", "UW0", "N", "AY1", "T"]);
+    expect(spoken(["AH0", "N", "AH1", "DH", "ER0"], "another")).toEqual(["AH0", "N", "AH1", "DH", "ER0"]);
+    expect(spoken(null, "unplumb")).toBeNull();
   });
 });

@@ -40,6 +40,12 @@ Three headwords in four can now be heard.
   words CMU's own pronunciation: a primary stress in common is enough where the 1913 marks
   two (*oversea*); "-sm" and "-ically" are counted the 1913's way (*criticism*,
   *organically*); and "wh" said as "w" or "hw" counts as one pronunciation (*whale*).
+- **Words beginning "un-" are said with the "un" of "undo".** The voices say an unstressed
+  "uh" as the weak vowel of "sofa", which before an n was heard as "in-" (*unplumb* sounded
+  like "in-plumb"). Headwords beginning "un-" whose pronunciation opens that way are now
+  given a light stress on the vowel (`spoken()` in `shared/sounds.ts`); "sounds like" reads
+  "un-PLUM" where it read "uhn-PLUM". 1,199 entries, 1,117 recordings in each voice, among
+  them words already recorded from CMU (*unable*).
 - Rhymes still use CMU's pronunciations only, never a guess.
 
 ### Release note

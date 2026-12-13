@@ -131,3 +131,17 @@ export function agreeing(prons: Phones[] | undefined, stress: string | null, wor
   }
   return prons.find((p) => sharePrimary(stressOf(p), stress) || sharePrimary(recast(p, word) ?? "", stress)) ?? null;
 }
+
+/**
+ * Rule (v0.22.0): a headword beginning "un-" whose pronunciation opens with
+ * an unstressed "uh" + n ("unplumb", "unable": AH0 N …) is given a light
+ * stress on that vowel (AH2). The recorded voices say an unstressed AH as the
+ * weak vowel of "sofa", which before n is heard as "in-"; with the light
+ * stress they say the "un" of "undo", and "sounds like" reads "un-PLUM".
+ * Applied after agreeing(), so it never changes which pronunciation is chosen.
+ * ["AH0","N","P","L","AH1","M"], "unplumb" -> ["AH2","N","P","L","AH1","M"]
+ */
+export function spoken(phones: Phones | null, word: string): Phones | null {
+  if (!phones || !/^un/i.test(word) || phones[0] !== "AH0" || phones[1] !== "N") return phones;
+  return ["AH2", ...phones.slice(1)];
+}
