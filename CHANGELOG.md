@@ -53,6 +53,12 @@ Three headwords in four can now be heard.
   words CMU's own pronunciation: a primary stress in common is enough where the 1913 marks
   two (*oversea*); "-sm" and "-ically" are counted the 1913's way (*criticism*,
   *organically*); and "wh" said as "w" or "hw" counts as one pronunciation (*whale*).
+- **A privacy page** (`/about/privacy`), linked from the foot of every page: nothing typed
+  goes to an outside AI service (search by meaning runs a small model on the site's own
+  server; the voices were recorded ahead of time), what the server keeps, what the browser
+  keeps, and what Plausible is told. The foot of the page also gains plain "Changelog" and
+  "Project Gutenberg" links. The About page moved to `pages/about/index.vue`; its address is
+  unchanged.
 - **Pressing a voice says the word in it.** Beside "Say it", choosing Voice 1, 2 or 3 now
   plays the word in that voice as well as keeping the choice. Where the buttons stand for a
   whole page (a page with several recordings, the Read page) they still only choose.

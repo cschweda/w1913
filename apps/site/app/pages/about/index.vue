@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import config from "../../../../w1913.config";
+import config from "../../../../../w1913.config";
 
-import { ldScript, webPageLd } from "../../shared/structured";
+import { ldScript, webPageLd } from "../../../shared/structured";
 
 const aboutDescription = "What W1913 is: the 1913 Webster's from Project Gutenberg eBook #29765, its gaps, its public-domain licence, and its privacy.";
 useSeoMeta({ title: "About", description: aboutDescription, ogDescription: aboutDescription, twitterDescription: aboutDescription });
@@ -113,22 +113,12 @@ useHead({ script: [ldScript(webPageLd({ type: "AboutPage", url: `${config.site.u
       It writes nothing: every definition shown is the 1913 text. The model runs on our own server, and your description is
       not sent to anyone else.
     </p>
-    <h2>Privacy</h2>
-    <p>No accounts and no cookies. Your trail and theme stay in your browser.</p>
+    <h2 id="privacy">Privacy</h2>
     <p>
-      Visits are counted with <a href="https://plausible.io/data-policy" rel="noopener">Plausible</a>, which uses no cookies and
-      keeps nothing in your browser. It is told which page was opened (for an entry, that is the word), the site you came from,
-      and your browser, device type and country, and it cannot tell one day's visitor from the next. It also counts a few things done on a page: a search (which
-      kind, and whether it found anything), a press of “Say it” (which voice), saving the dictionary on a device, and a page that was asked for and is not there. What you
-      type into a search is not sent to it. The site's own server keeps no log of the words you look up.
-    </p>
-    <p>
-      The recorded pronunciations are plain files on <code>audio.w1913.com</code>, the same server as the site, and its request
-      log is switched off. Apart from Plausible's counting script, nothing else is fetched from anywhere but this site.
-    </p>
-    <p>
-      To stop one computer from flooding the site, the server counts how many requests each internet address has made in the last few seconds.
-      It keeps that count in memory only, never what was asked for, and never on disk; it is gone when the count runs down or the site restarts.
+      No accounts and no cookies. What you type is never sent to an outside AI service, the site's server keeps no log of
+      the words you look up, and what you save stays in your browser. Visits are counted with Plausible, which uses no
+      cookies. The <NuxtLink to="/about/privacy" class="x">privacy page</NuxtLink> sets out all of it: what the server
+      keeps, what your browser keeps, and what is sent anywhere else.
     </p>
   </article>
 </template>

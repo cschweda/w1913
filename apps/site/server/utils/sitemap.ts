@@ -13,7 +13,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const abs = (path: string) => esc(`${config.site.url}${encodeURI(path)}`);
 
 /** The site's own pages worth indexing. Search results, saved words and card decks are per-visitor or noindex. */
-export const STATIC_PATHS = ["/", "/search", "/label", "/author", "/synonyms", "/origins", "/check", "/cards", "/about"];
+export const STATIC_PATHS = ["/", "/search", "/label", "/author", "/synonyms", "/origins", "/check", "/cards", "/about", "/about/privacy"];
 
 export function sitemapFiles(): string[] {
   const n = (useDb().prepare("SELECT count(*) AS n FROM pages").get() as { n: number }).n;

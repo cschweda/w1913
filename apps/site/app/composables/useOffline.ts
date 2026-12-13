@@ -19,7 +19,7 @@ const DATA = "w1913-data-v1";
 const ASSETS = "w1913-assets-v1";
 const SHELL = "/w/shell";
 /** One page of each kind, so every route's script is loaded (and so saved). */
-const ROUTES = ["/", "/sublime", "/w/check", "/search", "/label", "/label/obs", "/origins", "/origins/latin", "/author", "/author/shak", "/check", "/cards", "/synonyms", "/synonyms/compare", "/saved", "/about"];
+const ROUTES = ["/", "/sublime", "/w/check", "/search", "/label", "/label/obs", "/origins", "/origins/latin", "/author", "/author/shak", "/check", "/cards", "/synonyms", "/synonyms/compare", "/saved", "/about", "/about/privacy"];
 
 interface Flag { edition: string; build: string; saved: string }
 const readFlag = (): Flag | null => {

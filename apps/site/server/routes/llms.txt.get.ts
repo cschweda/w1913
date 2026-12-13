@@ -31,7 +31,8 @@ Each entry lives at ${s.url}/<word> (for example ${s.url}/sublime). Route words 
 - [Word of the day](${s.url}/feed.xml): an Atom feed of the last 14 days' words; ${s.url}/w/random goes to a random entry
 - [Sitemap](${s.url}/sitemap.xml): every page
 - [Cards](${s.url}/cards): a word at a time, at random, by label, by search, or from the words you visited
-- [About](${s.url}/about): sources, licence, and privacy
+- [About](${s.url}/about): sources and licence
+- [Privacy](${s.url}/about/privacy): what the server keeps, what the browser keeps, and what is sent elsewhere
 
 ## Data and source
 

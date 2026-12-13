@@ -18,10 +18,13 @@ const { updated } = useOffline();
     <footer class="pad foot">
       <nav aria-label="Site links" class="links">
         <a :href="`${repo}/blob/main/CHANGELOG.md`" class="t">W1913 v{{ version }}</a>
+        <a :href="`${repo}/blob/main/CHANGELOG.md`" class="t">Changelog</a>
         <NuxtLink to="/about" class="t">About</NuxtLink>
+        <NuxtLink to="/about/privacy" class="t">Privacy</NuxtLink>
         <NuxtLink to="/saved" class="t">Saved words and lists</NuxtLink>
         <NuxtLink to="/about#offline" class="t">Use it offline</NuxtLink>
         <a :href="repo" class="t">Source on GitHub</a>
+        <a :href="config.site.source.url" class="t">Project Gutenberg</a>
         <a :href="workshop.url" class="t">{{ workshop.name }}</a>
       </nav>
       <p>
