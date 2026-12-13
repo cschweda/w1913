@@ -20,8 +20,10 @@ const themeCss = `:root{${tokens(t.light)}}.dark{${tokens(t.dark)}}`;
 // HTTPS dev server would pin every other project on localhost to HTTPS.
 //   - HSTS is not here: server/middleware/2.hsts.ts sends it (two years,
 //     no includeSubDomains, no preload) only for the site's own hostname.
-//   - CSP: everything from this origin; nothing is ever loaded from another
-//     host. Scripts: this origin's files, plus the inline scripts Nuxt
+//   - CSP: everything from this origin, with two named exceptions: the
+//     recordings on audio.w1913.com, and Plausible (v0.22.0), whose script
+//     comes from plausible.io and which sends its page counts there.
+//     Scripts: this origin's files, Plausible's, plus the inline scripts Nuxt
 //     itself writes into a page (theme, runtime config, import map), which
 //     server/plugins/response.ts names by SHA-256 page by page; any other
 //     inline script is refused. Styles may be inline (style attributes).
@@ -31,10 +33,27 @@ const production = process.env.NODE_ENV === "production";
 const securityHeaders: Record<string, string> = production
   ? {
       "content-security-policy":
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob: https://audio.w1913.com; connect-src 'self' https://audio.w1913.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+        "default-src 'self'; script-src 'self' https://plausible.io; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob: https://audio.w1913.com; connect-src 'self' https://audio.w1913.com https://plausible.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
       "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
     }
   : {};
+
+// Plausible counts visits (v0.22.0): no cookies, nothing kept in the browser.
+// Production builds only. The page address is sent without its query string,
+// so a search, and above all a description typed into "by meaning", never
+// leaves the site (the About page promises that); the path, which for an
+// entry is the word, is sent.
+const plausible = production
+  ? [
+      { src: "https://plausible.io/js/pa-G-ev62a3FmMBV5ihyinVl.js", async: true },
+      {
+        key: "plausible-init",
+        innerHTML:
+          "window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};" +
+          "plausible.init({transformRequest:function(p){if(p&&typeof p.u==='string')p.u=p.u.split('?')[0];return p}})",
+      },
+    ]
+  : [];
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-11-01",
@@ -75,6 +94,7 @@ export default defineNuxtConfig({
         { rel: "search", type: "application/opensearchdescription+xml", href: "/opensearch.xml", title: config.site.name },
       ],
       style: [{ key: "w1913-tokens", innerHTML: themeCss }],
+      script: plausible,
     },
   },
   // The built JavaScript, CSS and public files are compressed once at build

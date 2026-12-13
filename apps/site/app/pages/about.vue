@@ -114,10 +114,16 @@ useHead({ script: [ldScript(webPageLd({ type: "AboutPage", url: `${config.site.u
       not sent to anyone else.
     </p>
     <h2>Privacy</h2>
-    <p>No accounts and no tracking cookies. The words you look up are not logged. Your trail and theme stay in your browser.</p>
+    <p>No accounts and no cookies. Your trail and theme stay in your browser.</p>
+    <p>
+      Visits are counted with <a href="https://plausible.io/data-policy" rel="noopener">Plausible</a>, which uses no cookies and
+      keeps nothing in your browser. It is told which page was opened (for an entry, that is the word), the site you came from,
+      and your browser, device type and country, and it cannot tell one day's visitor from the next. What you type into a
+      search is not sent to it. The site's own server keeps no log of the words you look up.
+    </p>
     <p>
       The recorded pronunciations are plain files on <code>audio.w1913.com</code>, the same server as the site, and its request
-      log is switched off. Nothing else is fetched from anywhere but this site.
+      log is switched off. Apart from Plausible's counting script, nothing else is fetched from anywhere but this site.
     </p>
     <p>
       To stop one computer from flooding the site, the server counts how many requests each internet address has made in the last few seconds.

@@ -33,6 +33,13 @@ Three headwords in four can now be heard.
   (it was 24,300).
 - `tools/audio/src/g2p.ts` makes `apps/site/data/g2p-w1913.txt` (the worked-out sounds, in
   the CMU dictionary's format); `--check` scores the method.
+- **Visits are counted with Plausible.** Its script is loaded from `plausible.io` on
+  production builds, and the content security policy now allows that one host for scripts
+  and connections. It uses no cookies. The page address is sent without its query string, so
+  what is typed into a search (above all a description for search by meaning) never leaves
+  the site; the path, which for an entry is the word, is sent. The About page's Privacy
+  section and the README say so: "the words you look up are not logged" is no longer said of
+  the site as a whole, only of the site's own server.
 
 ### Changed
 
