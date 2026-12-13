@@ -33,6 +33,9 @@ if (!wanted && !sample && !process.argv.includes("--all")) { console.error("Say 
 const cmu = parseCmu(readFileSync(path.join(repo, "apps/site/data/cmudict-w1913.txt"), "utf8"));
 const g2pFile = path.join(repo, "apps/site/data/g2p-w1913.txt");
 const g2p = existsSync(g2pFile) ? parseCmu(readFileSync(g2pFile, "utf8")) : new Map<string, Phones[]>();
+// The 1913 school dictionary's sounds (tools/secondary), used where CMU gives nothing and before a guess.
+const ssdFile = path.join(repo, "apps/site/data/ssd-w1913.txt");
+const ssd = existsSync(ssdFile) ? parseCmu(readFileSync(ssdFile, "utf8")) : new Map<string, Phones[]>();
 const edition = path.join(repo, config.paths.editions, `w1913-${config.edition.version}`, `w1913-${config.edition.version}.jsonl`);
 const byPhones = new Map<string, { phones: Phones; words: Set<string> }>();
 for (const line of readFileSync(edition, "utf8").split("\n")) {
@@ -40,8 +43,9 @@ for (const line of readFileSync(edition, "utf8").split("\n")) {
   const e = JSON.parse(line) as { headword: string; pos: string | null; prosody: { stress: string } | null };
   const w = e.headword.toLowerCase();
   if (!/^[a-z']+$/.test(w)) continue;
-  // CMU's pronunciation, else (for a word CMU does not list) the sounds worked out from the spelling (src/g2p.ts): as db-import does.
-  const phones = spoken(agreeing(cmu.get(w), e.prosody?.stress ?? null, w) ?? (cmu.has(w) ? null : agreeing(g2p.get(w), e.prosody?.stress ?? null, w)), w);
+  // CMU's pronunciation, else the 1913 school dictionary's, else (for a word CMU does not list) the sounds worked out from the spelling (src/g2p.ts): as db-import does.
+  const stress = e.prosody?.stress ?? null;
+  const phones = spoken(agreeing(cmu.get(w), stress, w) ?? agreeing(ssd.get(w), stress, w) ?? (cmu.has(w) ? null : agreeing(g2p.get(w), stress, w)), w);
   if (!phones) continue;
   const key = phones.join(" ");
   const has = byPhones.get(key) ?? { phones, words: new Set<string>() };
