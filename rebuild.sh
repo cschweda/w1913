@@ -106,7 +106,9 @@ STATE_DIR="$DEPLOY_ROOT/state"
 APP_NAME="$(cfg deploy.pm2Name w1913)"
 WANT_NODE="$(tr -dc '0-9' < "$REPO_DIR/.nvmrc" 2>/dev/null || true)"
 WANT_NODE="${WANT_NODE:-24}"
-export W1913_DEPLOY_ROOT="$DEPLOY_ROOT" W1913_PORT="$PORT" W1913_MAX_MEMORY="$MAX_MEMORY" W1913_PM2_NAME="$APP_NAME"
+# Not exported here: after a pull the script runs itself again, and would take
+# its own old values for overrides (v0.23.1 kept the old memory limit that way).
+# _pm2_apply exports them for ecosystem.config.cjs.
 
 # ---------------------------------------------------------------------
 # Deploy log. Started once; the re-exec after a pull inherits the tee.
@@ -237,6 +239,7 @@ _switch_to() {  # $1 = release directory; atomic symlink swap
 
 _pm2_apply() {  # (re)start PM2 from the live release's ecosystem file
   local eco="$DEPLOY_ROOT/current/ecosystem.config.cjs" hash_file="$STATE_DIR/ecosystem.sha256" new_hash old_hash
+  export W1913_DEPLOY_ROOT="$DEPLOY_ROOT" W1913_PORT="$PORT" W1913_MAX_MEMORY="$MAX_MEMORY" W1913_PM2_NAME="$APP_NAME"
   # The settings PM2 takes at registration come from the file AND from the
   # values passed in from w1913.config.ts; a change to either re-registers.
   new_hash="$( { cat "$eco"; echo "$PORT $MAX_MEMORY $DEPLOY_ROOT $APP_NAME"; } | sha256sum | cut -d' ' -f1)"

@@ -17,6 +17,15 @@ Design history (Drafts 2–5.5) is kept in DESIGN.md §9.
 
 ## [Unreleased]
 
+## [0.23.2] - 2026-12-31
+
+### Fixed
+
+- **A deploy setting changed in `w1913.config.ts` applies to the deploy that brings it.**
+  `rebuild.sh` runs itself again after pulling a changed configuration, but the second run
+  took the first run's values for overrides, so v0.23.1 went live with the old 450 MB memory
+  limit. The limit is now 900 MB in fact as well as in the file.
+
 ## [0.23.1] - 2026-12-31
 
 ### Security
