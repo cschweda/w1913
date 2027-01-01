@@ -17,6 +17,26 @@ Design history (Drafts 2–5.5) is kept in DESIGN.md §9.
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-31
+
+### Added
+
+- **A Preferences page** (`/about/preferences`, linked from the foot of every page): the
+  voice Say it uses, and the light or dark theme. Choosing a voice says a sample word in it.
+
+### Changed
+
+- **One Say it button.** The three voice buttons beside it, and at the top of the Read page,
+  are gone; the voice is chosen on the Preferences page. A choice made earlier is kept. On a
+  page whose entries are said differently ("record" the noun and the verb), Say it plays the
+  first, and an entry with another pronunciation keeps its own "Hear it" button.
+
+### Fixed
+
+- **The recordings v0.22.0 needs are on the server.** That version went live on 13 December
+  before they were published, so until 31 December its words fell back to the device's voice.
+- 334 recordings (329 in Voice 3) that might end in a stray hiss are made again.
+
 ## [0.22.0] - 2026-12-13
 
 Three headwords in four can now be heard.

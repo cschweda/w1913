@@ -27,7 +27,7 @@ PAGES=(
   "/search?rhyme=night" "/search?q=sleep&in=quotes"
   "/label" "/label/obs" "/origins" "/origins/icelandic" "/author" "/author/shak"
   "/synonyms" "/synonyms/compare?w=abandon,desert,forsake"
-  "/check" "/cards" "/saved" "/about" "/about/privacy" "/open/saunter"
+  "/check" "/cards" "/saved" "/about" "/about/privacy" "/about/preferences" "/open/saunter"
 )
 
 failed=0

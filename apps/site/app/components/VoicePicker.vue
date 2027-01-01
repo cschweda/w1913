@@ -1,27 +1,34 @@
 <script setup lang="ts">
-// The recorded voices (shared/audio.ts): the choice is kept in this browser.
-// Where the picker belongs to one word (`clip`), choosing a voice also says the
-// word in it (v0.22.0): pressing a voice is asking to hear it. Where it stands
-// for a whole page of words (several recordings, the Read page) it only chooses.
-const props = defineProps<{ clip?: string | null; slug?: string; source?: number }>();
+// The choice of recorded voice (shared/audio.ts), kept in this browser. Only
+// on the Preferences page: beside a word there is one button, Say it (v0.23.0).
+// Choosing a voice says a sample word in it.
+import { clipName } from "../../shared/audio";
+
+/** "dictionary", as CMU gives it. */
+const SAMPLE = clipName(["D", "IH1", "K", "SH", "AH0", "N", "EH2", "R", "IY0"]);
+const ACCENT: Record<string, string> = { heart: "American", bella: "American", emma: "British" };
 const { voice, voices, choose, play } = useVoice();
-function pick(id: string) {
+const failed = ref(false);
+async function pick(id: string) {
   choose(id);
-  if (props.clip) void play(props.clip, props.slug, props.source);
+  failed.value = !(await play(SAMPLE, undefined, 0, false));
 }
 </script>
 
 <template>
-  <span class="vp" role="group" aria-label="Recorded voice">
-    <span class="cap">voice</span>
-    <button v-for="v in voices" :key="v.id" type="button" :class="['v', { on: voice === v.id }]" :aria-pressed="voice === v.id" @click="pick(v.id)">{{ v.name }}</button>
-  </span>
+  <div>
+    <div class="vp" role="group" aria-label="Recorded voice">
+      <button v-for="v in voices" :key="v.id" type="button" :class="['btn', 'v', { on: voice === v.id }]" :aria-pressed="voice === v.id" @click="pick(v.id)">
+        <b>{{ v.name }}</b> <span>{{ ACCENT[v.id] }}</span>
+      </button>
+    </div>
+    <p role="status" class="no">{{ failed ? "Your choice is kept, but the sample could not be played." : "" }}</p>
+  </div>
 </template>
 
 <style scoped>
-.vp { display: inline-flex; align-items: center; gap: 4px; }
-.vp .cap { margin-right: 6px; }
-.v { min-height: 32px; padding: 0 10px; font: inherit; font-size: 14px; color: var(--mu); background: none; border: 1px solid transparent; cursor: pointer; }
-.v:hover { color: var(--fg); }
-.v.on { color: var(--fg); font-weight: 700; border-color: var(--fg); }
+.vp { display: flex; flex-wrap: wrap; gap: 12px; }
+.v { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+.v.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.no { margin: 8px 0 0; font-size: 15px; }
 </style>

@@ -21,6 +21,7 @@ const { updated } = useOffline();
         <a :href="`${repo}/blob/main/CHANGELOG.md`" class="t">Changelog</a>
         <NuxtLink to="/about" class="t">About</NuxtLink>
         <NuxtLink to="/about/privacy" class="t">Privacy</NuxtLink>
+        <NuxtLink to="/about/preferences" class="t">Preferences</NuxtLink>
         <NuxtLink to="/saved" class="t">Saved words and lists</NuxtLink>
         <NuxtLink to="/about#offline" class="t">Use it offline</NuxtLink>
         <a :href="repo" class="t">Source on GitHub</a>

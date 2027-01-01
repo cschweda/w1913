@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// One entry's recorded pronunciation (shared/audio.ts): shown beside "sounds
-// like" where a page has more than one, as "record" the noun and the verb do.
+// A second recorded pronunciation (shared/audio.ts): shown beside "sounds like"
+// where an entry is said differently from the page's Say it, as "record" the
+// verb is from the noun.
 const props = defineProps<{ clip: string; word: string; slug?: string; source?: number }>();
 const { playing, play, stop } = useVoice();
 const on = computed(() => playing.value === props.clip);

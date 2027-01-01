@@ -62,7 +62,7 @@ useHead({ script: [ldScript(webPageLd({ type: "WebPage", url: `${config.site.url
     <p>Everything personal stays on your own device, in this browser, and is never sent to the server:</p>
     <ul>
       <li><b>Your saved words, lists and card progress</b> (<NuxtLink to="/saved" class="x">Saved words and lists</NuxtLink>).</li>
-      <li><b>Your choices</b>: the light or dark theme, and which recorded voice you prefer.</li>
+      <li><b>Your choices</b> (<NuxtLink to="/about/preferences" class="x">Preferences</NuxtLink>): the light or dark theme, and which recorded voice you prefer.</li>
       <li><b>Your trail</b> of recently visited words, which is forgotten when you close the tab.</li>
       <li>
         <b>The offline copy</b>, only if you ask for it (<NuxtLink to="/about#offline" class="x">Use it offline</NuxtLink>):

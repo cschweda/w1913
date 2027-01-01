@@ -85,9 +85,10 @@ export function useVoice() {
    * from the copy kept on the device. Resolves false if it cannot be played,
    * so the caller can fall back. `slug` is the word it belongs to; `guessed`
    * says the sounds were worked out from the spelling (for the count of plays).
+   * `count` is off for the Preferences page's samples, which look up no word.
    */
-  async function play(clip: string, slug?: string, source = 0): Promise<boolean> {
-    const counted = (ok: boolean) => { if (ok) track("Say it", { voice: voice.value, source: source === 1 ? "guess" : source === 2 ? "1913" : "cmu" }); return ok; };
+  async function play(clip: string, slug?: string, source = 0, count = true): Promise<boolean> {
+    const counted = (ok: boolean) => { if (ok && count) track("Say it", { voice: voice.value, source: source === 1 ? "guess" : source === 2 ? "1913" : "cmu" }); return ok; };
     stop();
     playing.value = clip;
     const url = clipUrl(clip, voice.value);

@@ -52,6 +52,7 @@ const checks: Check[] = [
   { path: "/saved", body: /<h1/ },
   { path: "/about", body: /id="offline"/ },
   { path: "/about/privacy", body: /id="browser"/ },
+  { path: "/about/preferences", body: /id="voice"/ },
   { path: "/w/random", status: 302, headers: { "cache-control": /no-store/ } },
   { path: "/w/open", status: 302, headers: { "cache-control": /no-store/, location: /\/open\/[a-z0-9-]+$/ } },
   { path: "/open/sublime", body: /Sublimely/, headers: { etag: /^W\// } },

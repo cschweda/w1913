@@ -102,6 +102,8 @@ const fit = (s: string) => ({ "--n": String(longestRun(s)) });
 
 /** The page's distinct recordings, in entry order (shared/audio.ts). */
 const clips = computed(() => [...new Set(page.entries.map((e) => e.clip).filter((c): c is string => !!c))]);
+/** Entries that bring in a pronunciation the page's Say it does not play: the first with each further recording. */
+const saidAnew = computed(() => new Set(clips.value.slice(1).map((c) => page.entries.find((e) => e.clip === c)!.id)));
 const prosody = computed(() => Object.fromEntries(page.entries.map((e) => [e.id, prosodyOf(e.headword_marked)])));
 
 // The key: every abbreviation decoded on this page, parts of speech included.
@@ -157,9 +159,8 @@ useHead({
         <p v-if="fromForm" class="from" role="note"><i>{{ fromForm }}</i> is a form of <b>{{ page.headword }}</b>.</p>
         <div aria-hidden="true" class="bar" />
         <div class="tools">
-          <!-- One recording for the page: play it. Several (record, the noun and the verb): each entry has its own button below. None: the device's voice. -->
-          <SayIt v-if="clips.length <= 1" :word="page.headword" :clip="clips[0] ?? null" :slug="page.slug" :source="page.entries.find((e) => e.clip)?.sounds_guess ?? 0" />
-          <VoicePicker v-else />
+          <!-- One button, in the voice chosen in Preferences. It plays the page's first recording; an entry said differently (record, the verb) has its own below. None: the device's voice. -->
+          <SayIt :word="page.headword" :clip="clips[0] ?? null" :slug="page.slug" :source="page.entries.find((e) => e.clip)?.sounds_guess ?? 0" />
           <SaveButton :slug="page.slug" :headword="page.headword" />
           <AddToList :slug="page.slug" :headword="page.headword" />
           <CiteButton :slug="page.slug" :headword="page.headword" :path="entryPath(page.slug)" />
@@ -185,10 +186,10 @@ useHead({
               <template v-for="(s, i) in prosody[e.id]!.syllables" :key="i"><span v-if="i" class="dot">·</span><span :class="['syl', `s${s.stress}`]">{{ s.text }}</span></template>
             </span>
             <span class="pros-text">{{ prosody[e.id]!.summary }}</span>
-            <span v-if="e.sounds" class="pros-text sounds"><HearIt v-if="e.clip && clips.length > 1" :clip="e.clip" :word="e.headword" :slug="page.slug" :source="e.sounds_guess" /> sounds like <b class="sl">{{ e.sounds }}</b> <span v-if="e.sounds_guess === 1" class="src">(a guess from the spelling: <a href="/about#sounds" class="x">how</a>)</span><span v-else-if="e.sounds_guess === 2" class="src">(from a 1913 school dictionary: <a href="/about#school" class="x">how</a>)</span><span v-else class="src">(modern American, <a href="/about#sounds" class="x">CMU</a>)</span></span>
+            <span v-if="e.sounds" class="pros-text sounds"><HearIt v-if="e.clip && saidAnew.has(e.id)" :clip="e.clip" :word="e.headword" :slug="page.slug" :source="e.sounds_guess" /> sounds like <b class="sl">{{ e.sounds }}</b> <span v-if="e.sounds_guess === 1" class="src">(a guess from the spelling: <a href="/about#sounds" class="x">how</a>)</span><span v-else-if="e.sounds_guess === 2" class="src">(from a 1913 school dictionary: <a href="/about#school" class="x">how</a>)</span><span v-else class="src">(modern American, <a href="/about#sounds" class="x">CMU</a>)</span></span>
           </p>
           <p v-else-if="e.sounds" class="pros">
-            <span class="pros-text sounds"><HearIt v-if="e.clip && clips.length > 1" :clip="e.clip" :word="e.headword" :slug="page.slug" :source="e.sounds_guess" /> sounds like <b class="sl">{{ e.sounds }}</b> <span v-if="e.sounds_guess === 1" class="src">(a guess from the spelling: <a href="/about#sounds" class="x">how</a>)</span><span v-else-if="e.sounds_guess === 2" class="src">(from a 1913 school dictionary: <a href="/about#school" class="x">how</a>)</span><span v-else class="src">(modern American, <a href="/about#sounds" class="x">CMU</a>)</span></span>
+            <span class="pros-text sounds"><HearIt v-if="e.clip && saidAnew.has(e.id)" :clip="e.clip" :word="e.headword" :slug="page.slug" :source="e.sounds_guess" /> sounds like <b class="sl">{{ e.sounds }}</b> <span v-if="e.sounds_guess === 1" class="src">(a guess from the spelling: <a href="/about#sounds" class="x">how</a>)</span><span v-else-if="e.sounds_guess === 2" class="src">(from a 1913 school dictionary: <a href="/about#school" class="x">how</a>)</span><span v-else class="src">(modern American, <a href="/about#sounds" class="x">CMU</a>)</span></span>
           </p>
           <!-- Rendered at import from the edition (shared/render.ts); all text escaped there. -->
           <div v-html="e.meta_html" />

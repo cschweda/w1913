@@ -113,7 +113,7 @@ useHead({ script: [ldScript(webPageLd({ type: "AboutPage", url: `${config.site.u
     <ClientOnly><OfflineControl /></ClientOnly>
     <h2 id="recordings">Recorded pronunciations</h2>
     <p>
-      Where a headword has a "sounds like", <b>Say it</b> plays a recording of it in one of three voices. The recordings are made
+      Where a headword has a "sounds like", <b>Say it</b> plays a recording of it in one of three voices, which you choose in <NuxtLink to="/about/preferences#voice" class="x">Preferences</NuxtLink>. The recordings are made
       from the word's sounds as given above (CMU's, or for a word marked so, the guess from its spelling); the voice itself is never
       given the spelling. They are
       modern American, like the spellings above (the third voice is British, saying the same American sounds). The voices are those of

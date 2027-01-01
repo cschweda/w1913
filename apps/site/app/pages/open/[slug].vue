@@ -20,7 +20,6 @@ const shownMarked = (m: string | null, fallback: string) => (m ? m.replace(/\*/g
 // Each word as on its own page (v0.21.2): the word plainly, then its syllables
 // with the stress marked, how it sounds, and a button to hear it.
 const prosody = computed(() => Object.fromEntries(data.value!.words.flatMap((w) => w.entries).map((e) => [e.id, prosodyOf(e.headword_marked)])));
-const anyClip = computed(() => data.value!.words.some((w) => w.entries.some((e) => e.clip)));
 /** Say it on a word's first entry, and on a later one only when it is said differently ("record" the noun and the verb). */
 const says = (entries: ReaderEntry[], i: number) => i === 0 || (!!entries[i]!.clip && entries[i]!.clip !== entries[0]!.clip);
 /** "about a third of the way through", in plain words. */
@@ -55,7 +54,6 @@ useHead({ link: [{ rel: "canonical", href: `${config.site.url}/open/${slug.value
           <span aria-hidden="true">←</span> Back a page
         </NuxtLink>
       </nav>
-      <p v-if="anyClip" class="voices"><VoicePicker /> <span class="vn">for every “Say it” on this page</span></p>
     </header>
 
     <article v-for="w in data.words" :key="w.slug" class="word">
@@ -66,7 +64,7 @@ useHead({ link: [{ rel: "canonical", href: `${config.site.url}/open/${slug.value
           <abbr v-if="e.pos" :title="e.pos_title ?? undefined">{{ e.pos }}</abbr>
         </h2>
         <div class="pron">
-          <SayIt v-if="says(w.entries, i)" bare :word="e.headword" :clip="e.clip" :slug="w.slug" :source="e.sounds_guess" class="rsay" />
+          <SayIt v-if="says(w.entries, i)" named :word="e.headword" :clip="e.clip" :slug="w.slug" :source="e.sounds_guess" class="rsay" />
           <p class="pros">
             <span v-if="prosody[e.id] && prosody[e.id]!.syllables.length > 1" aria-hidden="true" class="syls">
               <template v-for="(s, k) in prosody[e.id]!.syllables" :key="k"><span v-if="k" class="dot">·</span><span :class="['syl', `s${s.stress}`]">{{ s.text }}</span></template>
@@ -104,8 +102,6 @@ useHead({ link: [{ rel: "canonical", href: `${config.site.url}/open/${slug.value
 .rh { margin: 0 0 6px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: clamp(28px, 4.4vw, 40px); font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
 .rh abbr { font-size: 18px; font-weight: 400; letter-spacing: 0; color: var(--mu); text-decoration: none; }
 .rl { border-bottom: 3px solid var(--ac); }
-.voices { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 18px 0 0; }
-.vn { font-size: 14px; color: var(--mu); }
 .pron { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 10px 0 14px; }
 .rsay { margin: 0; }
 .pros { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0; }
