@@ -9,5 +9,5 @@ allowBuilds:
 # Patched versions of two packages the model's runtime brings in (GitHub's
 # security alerts, Dec 2026). Neither does any work here.
 overrides:
-  tar: ">=8.0.2"
+  tar: ">=8.2.1"
   sharp: ">=0.35.5"

@@ -12,13 +12,18 @@ allowBuilds:
   protobufjs: false
   sharp: false
 # Security overrides for build-time tools that W1913 never calls with
-# untrusted input (Nuxt's file tracer brings in tar and an older minimatch).
+# untrusted input (Nuxt's file tracer brings in tar, glob and an older minimatch; its dev server, node-forge).
 # They clear `pnpm audit`. Remove an entry once the package that asks for the
 # old version asks for a fixed one itself (check with `pnpm why <name>`).
 overrides:
-  tar: ^8.0.2
+  tar: ^8.2.1
   sharp: ">=0.35.5"
-  minimatch@<11.0.8: ^11.0.8
+  minimatch: ^11.0.23
+  glob: ^15.0.12
+  "@isaacs/nonrecursive-glob-match": ^1.1.11
+  # 1.5.0 fixes the rest of its advisories; it is a week old on 3 Jan 2027.
+  # Only the build and the dev server load it (nitropack > listhen).
+  node-forge: ^1.4.5
 # A new version of a package is not installed until it has been public for a
 # week (red/blue audit, 12 Dec 2026): most poisoned releases are found and
 # withdrawn within days. Applies when versions are resolved (`pnpm update`,

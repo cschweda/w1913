@@ -10,5 +10,5 @@ allowBuilds:
 # security alerts, Dec 2026). Neither does any work here: tar is only for the
 # runtime's install script, sharp is for images.
 overrides:
-  tar: ">=8.0.2"
+  tar: ">=8.2.1"
   sharp: ">=0.35.5"

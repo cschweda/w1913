@@ -91,9 +91,9 @@ describe("font coverage", () => {
   const edition = path.join(import.meta.dirname, "../../..", config.paths.editions, `w1913-${config.edition.version}`, `w1913-${config.edition.version}.jsonl`);
   it.skipIf(!existsSync(edition))("every character in the pinned edition is in the font", () => {
     const missing = new Set<string>();
-    for (const ch of readFileSync(edition, "utf8")) {
-      const cp = ch.codePointAt(0)!;
-      if (cp > 0x7e && !inRange(LATIN_RANGE, cp)) missing.add(ch);
+    // Only the characters beyond "~" are looked at one by one: stepping through all of a large file took most of the 5 s a test is given.
+    for (const [ch] of readFileSync(edition, "utf8").matchAll(/[^\0-~]/gu)) {
+      if (!inRange(LATIN_RANGE, ch.codePointAt(0)!)) missing.add(ch);
     }
     expect([...missing]).toEqual([]);
   });

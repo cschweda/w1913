@@ -17,6 +17,24 @@ Design history (Drafts 2–5.5) is kept in DESIGN.md §9.
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-31
+
+### Security
+
+- **Patched versions of five packages used by the build, the linter and the tools**: tar
+  8.2.1, minimatch 11.0.23, glob 15.0.12, @isaacs/nonrecursive-glob-match 1.1.11 and
+  node-forge 1.4.5. `pnpm audit` goes from 45 findings to 17. The 6 high ones left are all
+  in node-forge, which only the build and the dev server load; the version that fixes them
+  is installed once it has been public for a week (3 January 2027).
+
+### Fixed
+
+- **The site no longer restarts itself several times a day.** The process manager restarted it
+  whenever it used more than 450 MB, a limit set before search by meaning, which keeps its
+  model in memory; each restart meant a few seconds of errors. The limit is now 900 MB.
+- The accessibility check and the smoke test cover an author page again (its address had
+  changed), and the accessibility check covers the "not in this dictionary" page.
+
 ## [0.23.0] - 2026-12-31
 
 ### Added

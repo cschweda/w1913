@@ -45,6 +45,7 @@ const checks: Check[] = [
   { path: "/origins/icelandic", body: /Words from/ },
   { path: "/origins/klingon", status: 404 },
   { path: "/author", body: /Shakespeare/ },
+  { path: "/author/shakespeare", body: /<h1/ },
   { path: "/synonyms", body: /<h1/ },
   { path: "/synonyms/compare?w=abandon,desert,forsake", body: /Forsake/ },
   { path: "/check", body: /1890s narrator/ },

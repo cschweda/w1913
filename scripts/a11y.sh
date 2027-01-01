@@ -25,7 +25,7 @@ PAGES=(
   "/" "/sublime" "/night" "/w/check" "/zzzznotaword"
   "/search" "/search?q=walk+idly" "/search?pattern=s%3Fbl*" "/search?like=lofty&syl=2&stress=1"
   "/search?rhyme=night" "/search?q=sleep&in=quotes"
-  "/label" "/label/obs" "/origins" "/origins/icelandic" "/author" "/author/shak"
+  "/label" "/label/obs" "/origins" "/origins/icelandic" "/author" "/author/shakespeare"
   "/synonyms" "/synonyms/compare?w=abandon,desert,forsake"
   "/check" "/cards" "/saved" "/about" "/about/privacy" "/about/preferences" "/open/saunter"
 )
@@ -33,7 +33,7 @@ PAGES=(
 failed=0
 for p in "${PAGES[@]}"; do
   for view in desktop mobile; do
-    if [ "$view" = mobile ]; then out="$("$AXECAP" --quiet audit "$BASE$p" --level aa --viewport mobile 2>&1)"; else out="$("$AXECAP" --quiet audit "$BASE$p" --level aa 2>&1)"; fi
+    if [ "$view" = mobile ]; then out="$("$AXECAP" --quiet audit "$BASE$p" --level aa --allow-http-error --viewport mobile 2>&1)"; else out="$("$AXECAP" --quiet audit "$BASE$p" --level aa --allow-http-error 2>&1)"; fi
     status=$?
     if [ $status -ne 0 ] || ! printf '%s' "$out" | grep -qiE '(^|[^0-9])0 violations|no violations'; then
       failed=$((failed + 1))

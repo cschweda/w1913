@@ -150,8 +150,8 @@ export const config = {
      * must work on every deploy, or every deploy fails safe and rolls back.
      */
     smokePaths: ["/", "/sublime"],
-    /** PM2 restarts the site if it uses more memory than this. The droplet has 4 GB. */
-    maxMemory: "450M",
+    /** PM2 restarts the site if it uses more memory than this. The droplet has 4 GB. Search by meaning keeps a model and its table in memory: about 410 MB in all in ordinary use. */
+    maxMemory: "900M",
     /** Deploy logs on the droplet (the last 30 runs are kept). */
     logDir: "~/deploy-logs/w1913",
     /** DO NOT CHANGE: the PM2 process name; rebuild.sh only ever touches this name, so other apps are safe. */
